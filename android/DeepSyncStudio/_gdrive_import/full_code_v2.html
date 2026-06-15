@@ -1,0 +1,488 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1.0,maximum-scale=1.0,user-scalable=no">
+<title>DeepSync Studio Pro</title>
+<style>
+*,*::before,*::after{margin:0;padding:0;box-sizing:border-box}
+html,body{height:100%;overflow:hidden}
+body{background:#0b0b0e;color:#e8e8ed;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Inter,sans-serif;-webkit-font-smoothing:antialiased;-webkit-tap-highlight-color:transparent;user-select:none}
+#app-shell{display:flex;flex-direction:column;height:100%}
+#status-bar{height:40px;background:#141417;display:flex;align-items:center;justify-content:space-between;padding:0 18px;font-size:11px;font-weight:600;color:#a1a1b0;border-bottom:1px solid #2a2a32;flex-shrink:0}
+#status-bar .stime{font-weight:700;color:#e8e8ed}
+#topbar{display:flex;align-items:center;padding:8px 14px;background:#141417;border-bottom:1px solid #2a2a32;gap:8px;flex-shrink:0;min-height:50px}
+#topbar .logo{font-size:17px;font-weight:800;color:#6c5ce7;letter-spacing:-0.5px;flex-shrink:0}
+#topbar .logo-sub{font-size:8px;font-weight:600;color:#6b6b7a;text-transform:uppercase;letter-spacing:1.5px;margin-top:-1px}
+#topbar .top-actions{display:flex;gap:4px;margin-left:auto;flex-shrink:0}
+#tabbar{display:flex;gap:2px;overflow-x:auto;flex:1;padding:2px 0}
+#tabbar::-webkit-scrollbar{display:none}
+#tabbar a{white-space:nowrap;padding:6px 12px;border-radius:8px;font-size:11px;font-weight:600;text-decoration:none;transition:background 0.15s;flex-shrink:0;color:#a1a1b0}
+#tabbar a.tab-active{background:#6c5ce7;color:#fff}
+#main{flex:1;overflow-y:auto;-webkit-overflow-scrolling:touch;padding:12px 14px}
+#main::-webkit-scrollbar{width:3px}#main::-webkit-scrollbar-thumb{background:#363640;border-radius:4px}
+#toast{position:fixed;bottom:24px;left:50%;transform:translateX(-50%);background:#1c1c21;border:1px solid #2a2a32;border-radius:10px;padding:10px 18px;font-size:12px;font-weight:600;box-shadow:0 8px 32px rgba(0,0,0,0.6);z-index:999;display:none;max-width:90%;animation:toastIn 0.3s ease-out}
+@keyframes toastIn{from{opacity:0;transform:translateX(-50%) translateY(20px)}to{opacity:1;transform:translateX(-50%) translateY(0)}}
+.panel{background:#141417;border:1px solid #2a2a32;border-radius:12px;padding:16px;margin-bottom:12px}
+.panel-hdr{display:flex;align-items:center;justify-content:space-between;margin-bottom:10px;padding-bottom:10px;border-bottom:1px solid #2a2a32}
+.panel-title{font-size:13px;font-weight:700;display:flex;align-items:center;gap:8px}
+.panel-title .pi{font-size:15px}
+.panel-action{font-size:11px;color:#a1a1b0;background:#1c1c21;border:none;padding:4px 10px;border-radius:6px;cursor:pointer;font-weight:600}
+.panel-action:hover{background:#25252b;color:#e8e8ed}
+.panel-desc{font-size:11px;color:#a1a1b0;line-height:1.5;margin-bottom:10px}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:5px;padding:9px 16px;border-radius:8px;font-size:12px;font-weight:600;border:none;cursor:pointer;transition:opacity 0.15s;white-space:nowrap;font-family:inherit}
+.btn:active{opacity:0.8}
+.btn-p{background:#6c5ce7;color:#fff}
+.btn-g{background:#00d68f;color:#000}
+.btn-w{background:#ffa726;color:#000}
+.btn-r{background:#ff5252;color:#fff}
+.btn-gh{background:#1c1c21;color:#a1a1b0;border:1px solid #2a2a32}
+.btn-gh:hover{background:#25252b;color:#e8e8ed}
+.btn-sm{padding:6px 10px;font-size:11px}
+.btn-xs{padding:4px 8px;font-size:10px;border-radius:6px}
+.btn-bl{width:100%;justify-content:center}
+.btn-grp{display:flex;gap:6px;flex-wrap:wrap}
+.inp,.sel{background:#1c1c21;border:1px solid #2a2a32;border-radius:8px;padding:9px 12px;font-size:13px;color:#e8e8ed;width:100%;outline:none;font-family:inherit}
+.inp:focus,.sel:focus{border-color:#6c5ce7}
+.sel{appearance:none;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 24 24' fill='none' stroke='%23a1a1b0' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpolyline points='6 9 12 15 18 9'%3E%3C/polyline%3E%3C/svg%3E");background-repeat:no-repeat;background-position:right 12px center}
+.cbx{-webkit-appearance:none;appearance:none;width:20px;height:20px;border:2px solid #363640;border-radius:4px;background:#1c1c21;cursor:pointer;position:relative;flex-shrink:0;outline:none;padding:0}
+.cbx:checked{background:#6c5ce7;border-color:#6c5ce7}
+.cbx:checked::after{content:'';display:block;position:absolute;left:5px;top:1px;width:6px;height:10px;border:solid #fff;border-width:0 2px 2px 0;transform:rotate(45deg)}
+.tbar{display:flex;flex-direction:column;gap:3px;background:#141417;border:1px solid #2a2a32;border-radius:12px;padding:6px;flex-shrink:0}
+.tbtn{width:38px;height:38px;display:flex;align-items:center;justify-content:center;background:none;border:none;border-radius:6px;font-size:16px;cursor:pointer;color:#a1a1b0;transition:background 0.15s}
+.tbtn:hover{background:#1c1c21;color:#e8e8ed}
+.tbtn.act{background:#6c5ce7;color:#fff}
+.cvs{flex:1;background:#000;border:1px solid #2a2a32;border-radius:12px;display:flex;align-items:center;justify-content:center;overflow:hidden;position:relative;min-height:160px}
+.cvs-pl{color:#6b6b7a;font-size:12px;text-align:center;line-height:1.6}
+.cvs-pl .big{font-size:30px;display:block;margin-bottom:6px}
+.trk-box{position:absolute;border:2px solid #00d68f;border-radius:4px;box-shadow:0 0 20px rgba(0,214,143,0.12)}
+.trk-lbl{position:absolute;top:-16px;left:-1px;background:#00d68f;color:#000;font-size:8px;font-weight:700;padding:2px 6px;border-radius:3px;text-transform:uppercase;letter-spacing:0.5px}
+.tl{background:#141417;border:1px solid #2a2a32;border-radius:12px;padding:14px;flex-shrink:0}
+.tl-hdr{display:flex;justify-content:space-between;align-items:center;margin-bottom:10px}
+.tl-title{font-size:13px;font-weight:700}
+.tr{display:flex;align-items:center;height:32px;background:#1c1c21;border-radius:6px;margin-bottom:4px;padding:0 10px;gap:8px;font-size:11px;border-left:3px solid transparent}
+.tr-lb{font-weight:600;flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.tr-bd{font-size:9px;padding:2px 8px;border-radius:10px;background:#25252b;color:#a1a1b0;font-weight:600;flex-shrink:0}
+.scrub{position:relative;height:4px;background:#2a2a32;border-radius:2px;margin:10px 0 6px}
+.scrub-f{height:100%;border-radius:2px;width:35%;position:relative}
+.scrub-t{position:absolute;right:-8px;top:-6px;width:16px;height:16px;background:#fff;border-radius:50%;box-shadow:0 2px 8px rgba(0,0,0,0.5);border:2px solid #6c5ce7}
+.scrub-i{display:flex;justify-content:space-between;font-size:10px;color:#6b6b7a}
+.fl{display:flex;gap:8px;overflow-x:auto;padding:4px 0 8px}
+.fa{width:44px;height:44px;border-radius:50%;background:#1c1c21;border:2px solid #2a2a32;display:flex;align-items:center;justify-content:center;font-size:18px;flex-shrink:0;cursor:pointer;position:relative;transition:border-color 0.15s}
+.fa.act{border-color:#6c5ce7}
+.fa.chk::after{content:'✓';position:absolute;bottom:-1px;right:-1px;width:16px;height:16px;background:#00d68f;border-radius:50%;border:2px solid #141417;display:flex;align-items:center;justify-content:center;font-size:8px;font-weight:700;color:#000;line-height:16px}
+.fa.add{border:2px dashed #363640;font-size:20px;color:#6b6b7a}
+.dz{border:2px dashed #363640;border-radius:12px;padding:22px;text-align:center;color:#6b6b7a;font-size:12px;cursor:pointer;margin-bottom:12px;transition:border-color 0.2s,background 0.2s}
+.dz:hover{border-color:#6c5ce7;background:#1c1c21}
+.dz .dz-i{font-size:26px;display:block;margin-bottom:6px}
+.dz .dz-s{font-size:10px;color:#6b6b7a;margin-top:4px}
+.pb{height:4px;background:#2a2a32;border-radius:2px;overflow:hidden;margin:8px 0}
+.pf{height:100%;border-radius:2px;background:linear-gradient(90deg,#6c5ce7,#00d68f);transition:width 0.5s}
+.cg{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:10px}
+.cc{background:#000;border:1px solid #2a2a32;border-radius:8px;padding:20px 10px;text-align:center;color:#6b6b7a;font-size:11px;aspect-ratio:16/9;display:flex;flex-direction:column;align-items:center;justify-content:center}
+.cc .cc-l{font-size:9px;font-weight:700;text-transform:uppercase;letter-spacing:1px;color:#a1a1b0;margin-bottom:4px}
+.cc.mg{border-color:#6c5ce7;box-shadow:0 0 12px rgba(108,92,231,0.2)}
+.vi{display:flex;align-items:center;gap:10px;background:#1c1c21;border-radius:8px;padding:8px 12px;margin-bottom:4px;transition:background 0.15s}
+.vi:hover{background:#25252b}
+.vi .vth{width:34px;height:34px;border-radius:4px;background:#000;display:flex;align-items:center;justify-content:center;font-size:15px;flex-shrink:0}
+.vi .vn{flex:1;font-size:12px;font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.vi .vm{font-size:10px;color:#6b6b7a;flex-shrink:0}
+.vi .vr{font-size:14px;color:#6b6b7a;cursor:pointer;padding:4px;flex-shrink:0}
+.vi .vr:hover{color:#ff5252}
+.vi .vb{background:#6c5ce7;color:#fff;font-size:9px;padding:2px 8px;border-radius:10px;flex-shrink:0;font-weight:600}
+.vi .vbp{background:#ffa726;color:#000}
+.vi .vbg{background:#00d68f;color:#000}
+/* ===== BATCH PROCESSING SPECIFIC ===== */
+.batch-card{background:#1c1c21;border:1px solid #2a2a32;border-radius:10px;padding:12px;margin-bottom:8px;transition:border-color 0.2s}
+.batch-card:hover{border-color:#363640}
+.batch-card.processing{border-color:#ffa726}
+.batch-card.done{border-color:#00d68f}
+.batch-card.error{border-color:#ff5252}
+.batch-hdr{display:flex;align-items:center;gap:10px;margin-bottom:8px}
+.batch-hdr .b-icon{width:36px;height:36px;border-radius:8px;background:#000;display:flex;align-items:center;justify-content:center;font-size:16px;flex-shrink:0}
+.batch-hdr .b-info{flex:1}
+.batch-hdr .b-title{font-size:12px;font-weight:600}
+.batch-hdr .b-meta{font-size:10px;color:#6b6b7a;margin-top:2px}
+.batch-hdr .b-status{font-size:10px;font-weight:700;padding:3px 8px;border-radius:6px;flex-shrink:0}
+.batch-hdr .b-status.queued{background:#25252b;color:#a1a1b0}
+.batch-hdr .b-status.running{background:#ffa726;color:#000}
+.batch-hdr .b-status.done{background:#00d68f;color:#000}
+.batch-hdr .b-status.fail{background:#ff5252;color:#fff}
+.batch-prog{margin-top:6px}
+.batch-prog .bp-bar{height:4px;background:#2a2a32;border-radius:2px;overflow:hidden}
+.batch-prog .bp-fill{height:100%;border-radius:2px;transition:width 0.5s}
+.batch-prog .bp-info{display:flex;justify-content:space-between;font-size:10px;color:#6b6b7a;margin-top:4px}
+.face-slot{display:flex;align-items:center;gap:8px;background:#141417;border:1px solid #2a2a32;border-radius:8px;padding:8px 10px;margin-bottom:6px;transition:border-color 0.2s}
+.face-slot:hover{border-color:#363640}
+.face-slot .fs-num{width:22px;height:22px;border-radius:50%;background:#25252b;display:flex;align-items:center;justify-content:center;font-size:10px;font-weight:700;color:#a1a1b0;flex-shrink:0}
+.face-slot .fs-avatar{width:32px;height:32px;border-radius:6px;background:#000;display:flex;align-items:center;justify-content:center;font-size:14px;flex-shrink:0}
+.face-slot .fs-name{font-size:11px;font-weight:600;flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.face-slot .fs-action{font-size:10px;color:#a1a1b0;background:#1c1c21;border:1px solid #2a2a32;padding:4px 8px;border-radius:6px;cursor:pointer;flex-shrink:0}
+.face-slot .fs-action:hover{background:#25252b;color:#e8e8ed}
+.face-slot .fs-status{width:8px;height:8px;border-radius:50%;flex-shrink:0}
+.face-slot .fs-status.mapped{background:#00d68f}
+.face-slot .fs-status.pending{background:#363640}
+.eq{display:flex;align-items:center;gap:10px;background:#1c1c21;border-radius:8px;padding:10px 12px;margin-bottom:6px}
+.eq .eq-info{flex:1}
+.eq .eq-title{font-size:12px;font-weight:600}
+.eq .eq-status{font-size:10px;color:#6b6b7a;margin-top:2px}
+.eq .eq-prog{width:60px;height:4px;background:#2a2a32;border-radius:2px;overflow:hidden;flex-shrink:0}
+.eq .eq-prog .pf{height:100%}
+.eq .eq-pct{font-size:11px;font-weight:700;flex-shrink:0;width:36px;text-align:right}
+.gpu{border-radius:8px;padding:10px 14px;font-size:11px;margin:10px 0;background:#1c1c21}
+.gpu-r{display:flex;justify-content:space-between;padding:4px 0}
+.gpu-l{color:#6b6b7a}
+.gpu-v{font-weight:600}
+.gpu-v.cn{color:#00d68f}
+.gpu-v.dc{color:#ff5252}
+.conn{display:flex;align-items:center;justify-content:space-between;padding:10px 0;border-bottom:1px solid #2a2a32}
+.conn:last-child{border-bottom:none}
+.conn-inf{display:flex;align-items:center;gap:10px}
+.conn-ic{font-size:18px}
+.conn-nm{font-size:12px;font-weight:600}
+.conn-ds{font-size:10px;color:#6b6b7a}
+.rl{display:flex;align-items:center;justify-content:space-between;padding:10px 0}
+.rl+.rl{border-top:1px solid #2a2a32}
+.rl-t{font-size:12px;font-weight:600}
+.rl-d{font-size:10px;color:#6b6b7a;margin-top:2px}
+</style>
+</head>
+<body>
+
+<div id="app-shell">
+  <div id="status-bar">
+    <span class="stime" id="sTime">9:41</span>
+    <span style="display:flex;gap:6px;align-items:center;font-size:12px">📶 🔋</span>
+  </div>
+  <div id="topbar">
+    <div style="display:flex;flex-direction:column;align-items:flex-start;flex-shrink:0">
+      <span class="logo">DeepSync</span>
+      <span class="logo-sub">Studio Pro</span>
+    </div>
+    <div id="tabbar"></div>
+    <div class="top-actions">
+      <button class="btn btn-xs btn-gh" onclick="toast('Project saved to local storage')">💾</button>
+      <button class="btn btn-xs btn-gh" onclick="toast('Undo last action')">↩️</button>
+    </div>
+  </div>
+  <div id="main"></div>
+</div>
+
+<div id="toast"></div>
+
+<script>
+// ==== CLOCK ====
+(function(){
+  var e=document.getElementById('sTime');
+  function u(){var d=new Date(),h=d.getHours(),m=d.getMinutes();e.textContent=(h<10?'0':'')+h+':'+(m<10?'0':'')+m}
+  u();setInterval(u,30000);
+})();
+
+// ==== TOAST ====
+function toast(msg, type){
+  var el=document.getElementById('toast');
+  el.textContent=msg;
+  el.style.display='block';
+  el.style.borderColor=type==='error'?'#ff5252':type==='success'?'#00d68f':'#2a2a32';
+  clearTimeout(el._t);
+  el._t=setTimeout(function(){el.style.display='none'}, 2500);
+}
+
+// ==== ESCAPE ====
+function esc(s){return String(s).replace(/[&<>"']/g,function(c){return({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":"&#39;"})[c]})}
+
+// ==== STORE ====
+var STORE={
+  faceModels:[
+    {id:1,name:'Model A',img:'👱',iters:18000,trained:true},
+    {id:2,name:'Model B',img:'👩',iters:4200,trained:false},
+    {id:3,name:'Model C',img:'🧔',iters:0,trained:false}
+  ],
+  videos:[],
+  exportQueue:[],
+  // BATCH PROCESSING
+  batchJobs:[],
+  batchTotalFaces:4,
+  batchFaces:[
+    {id:1,source:'👱',name:'Person 1',mapped:true,status:'mapped'},
+    {id:2,source:'👩',name:'Person 2',mapped:true,status:'mapped'},
+    {id:3,source:'🧔',name:'Person 3',mapped:false,status:'pending'},
+    {id:4,source:'👴',name:'Person 4',mapped:false,status:'pending'}
+  ],
+  settings:{safetyFilter:false,mutationTolerance:30,anchorFrame:1},
+  activeTab:0
+};
+
+// ==== BATCH ENGINE ====
+var batchInterval = null;
+
+function startBatchQueue(){
+  var pending = [];
+  for(var i=0;i<STORE.batchJobs.length;i++){
+    if(STORE.batchJobs[i].status==='queued') pending.push(i);
+  }
+  if(pending.length===0){
+    toast('No queued jobs to process','error');
+    return;
+  }
+  toast('Processing '+pending.length+' batch job(s)...','success');
+  
+  // Process each job sequentially with simulated progress
+  var jobIdx = 0;
+  function processNext(){
+    if(jobIdx >= pending.length){
+      toast('All batch jobs complete!','success');
+      renderUI();
+      return;
+    }
+    var idx = pending[jobIdx];
+    STORE.batchJobs[idx].status = 'running';
+    STORE.batchJobs[idx].progress = 0;
+    renderUI();
+    
+    var interval = setInterval(function(){
+      STORE.batchJobs[idx].progress += Math.floor(Math.random() * 8) + 2;
+      if(STORE.batchJobs[idx].progress >= 100){
+        STORE.batchJobs[idx].progress = 100;
+        STORE.batchJobs[idx].status = 'done';
+        clearInterval(interval);
+        jobIdx++;
+        setTimeout(processNext, 400);
+      }
+      renderUI();
+    }, 350);
+  }
+  processNext();
+}
+
+// ==== RENDER TAB 0: EDITOR ====
+function renderEditor(){
+  var h='<div style="display:flex;flex-direction:column;height:100%;gap:10px">';
+  h+='<div style="display:flex;gap:10px;flex:1;min-height:0">';
+  h+='<div class="tbar"><button class="tbtn act"><span>✂️</span></button><button class="tbtn"><span>🖌️</span></button><button class="tbtn"><span>🔲</span></button><button class="tbtn"><span>💧</span></button><button class="tbtn"><span>🪄</span></button></div>';
+  h+='<div class="cvs"><div class="cvs-pl"><span class="big">🎬</span>Drop video to begin<br><span style="font-size:10px;color:#6b6b7a">or tap to browse files</span></div><div class="trk-box" style="width:32%;height:42%;top:24%;left:30%"><span class="trk-lbl">● TRACKED</span></div></div></div>';
+  h+='<div class="tl"><div class="tl-hdr"><span class="tl-title">📊 Timeline</span><div class="btn-grp"><button class="btn btn-sm btn-p">Export MP4</button><button class="btn btn-sm btn-gh" onclick="STORE.videos.push({});renderUI()">+ Track</button></div></div>';
+  h+='<div class="tr" style="border-left-color:#00d68f"><span class="tr-lb">Base Anchor Track</span><span class="tr-bd" style="color:#00d68f">Anchor</span><span class="tr-bd">24 fps</span></div>';
+  h+='<div class="tr" style="border-left-color:#ffa726"><span class="tr-lb">Motion Flow Var 1</span><span class="tr-bd" style="color:#ffa726">Compare</span><span class="tr-bd">24 fps</span></div>';
+  h+='<div class="tr" style="border-left-color:#ff5252"><span class="tr-lb">Alpha Mask / Restored Edits</span><span class="tr-bd" style="color:#ff5252">Mask</span><span class="tr-bd">Active</span></div>';
+  h+='<div class="scrub"><div class="scrub-f" style="background:linear-gradient(90deg,#6c5ce7,#00d68f);width:35%"><div class="scrub-t"></div></div></div>';
+  h+='<div class="scrub-i"><span>00:00:12</span><span>00:35:20</span></div></div></div>';
+  return h;
+}
+
+// ==== RENDER TAB 1: FACE ID ====
+function renderFaceID(){
+  var h='<div style="display:flex;flex-direction:column;gap:10px">';
+  h+='<div class="panel"><div class="panel-hdr"><span class="panel-title"><span class="pi">👤</span>Face Database</span><button class="panel-action">+ New Model</button></div>';
+  h+='<div class="dz"><span class="dz-i">📥</span>Drop images or videos to train facial recognition<span class="dz-s">JPG, PNG, MP4 — faces auto-detected</span></div><div class="fl">';
+  for(var i=0;i<STORE.faceModels.length;i++){var f=STORE.faceModels[i];h+='<div class="fa'+(f.trained?' act':'')+(f.trained?' chk':'')+'" title="'+esc(f.name)+'">'+f.img+'</div>';}
+  h+='<div class="fa add">+</div></div></div>';
+  h+='<div class="panel"><div class="panel-hdr"><span class="panel-title"><span class="pi">🧠</span>Local Tensor Trainer</span><button class="panel-action">'+esc(STORE.faceModels[0].name)+'</button></div>';
+  h+='<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:4px"><span style="font-size:12px;font-weight:600">'+STORE.faceModels[0].iters.toLocaleString()+' iterations</span><span style="font-size:11px;color:#00d68f">Loss: 0.023 ↓</span></div>';
+  h+='<div class="pb"><div class="pf" style="width:65%"></div></div>';
+  h+='<div class="btn-grp" style="margin-top:8px"><button class="btn btn-sm btn-p" style="flex:1" onclick="STORE.faceModels[0].iters+=500;renderUI();toast(\'+500 iterations\',\'success\')">▶ Train +500</button><button class="btn btn-sm btn-w" style="flex:1">🔄 Generate Face Swap</button></div></div>';
+  h+='<div class="panel"><div class="panel-hdr"><span class="panel-title"><span class="pi">🎯</span>AI Consistency Engine</span></div><div class="panel-desc">Detects AI facial mutations across frames and forces restoration to original identity.</div>';
+  h+='<div style="margin-bottom:12px"><div style="display:flex;justify-content:space-between;margin-bottom:4px"><label style="font-size:12px;font-weight:600">Anchor Frame</label><span style="font-size:12px;color:#6c5ce7;font-weight:600">Frame 001</span></div><input type="range" min="1" max="300" value="'+STORE.settings.anchorFrame+'"></div>';
+  h+='<div style="margin-bottom:12px"><div style="display:flex;justify-content:space-between;margin-bottom:4px"><label style="font-size:12px;font-weight:600">Mutation Tolerance</label><span style="font-size:12px;font-weight:600">'+STORE.settings.mutationTolerance+'%</span></div><div class="tol"><div class="tol-i" style="left:'+STORE.settings.mutationTolerance+'%"></div></div><input type="range" min="0" max="100" value="'+STORE.settings.mutationTolerance+'" oninput="STORE.settings.mutationTolerance=this.value;renderUI()">';
+  h+='</div><button class="btn btn-bl btn-w" onclick="toast(\'Face sync enforced across all frames\',\'success\')">🔁 Enforce Starting Face Sync</button></div>';
+  h+='<div class="panel"><div class="panel-hdr"><span class="panel-title"><span class="pi">🔄</span>Face Replacement Studio</span></div>';
+  h+='<div style="display:flex;flex-direction:column;gap:8px"><div style="display:flex;justify-content:space-between"><span style="font-size:12px">Source Model</span><span style="font-size:12px;color:#6c5ce7;font-weight:600">'+esc(STORE.faceModels[0].name)+'</span></div>';
+  h+='<select class="sel"><option>'+esc(STORE.faceModels[0].name)+' — '+STORE.faceModels[0].iters.toLocaleString()+' iters</option><option>'+esc(STORE.faceModels[1].name)+' — '+STORE.faceModels[1].iters.toLocaleString()+' iters</option><option>'+esc(STORE.faceModels[2].name)+' — Untrained</option></select>';
+  h+='<div class="btn-grp" style="margin-top:4px"><button class="btn btn-sm btn-p" style="flex:1">Replace Selected Faces</button><button class="btn btn-sm btn-gh" style="flex:1">Batch Process</button></div></div></div></div>';
+  return h;
+}
+
+// ==== RENDER TAB 2: BATCH PROCESSING (NEW) ====
+function renderBatch(){
+  var h='<div style="display:flex;flex-direction:column;gap:10px">';
+
+  // Panel: Multi-Face Assignment
+  h+='<div class="panel">';
+  h+='<div class="panel-hdr"><span class="panel-title"><span class="pi">👥</span>Multi-Face Batch Swap</span><button class="panel-action">Max: '+STORE.batchTotalFaces+' faces</button></div>';
+  h+='<div class="panel-desc">Map source faces to target faces in your video. Supports up to 6 faces per batch.</div>';
+  
+  // Face slots
+  for(var i=0;i<STORE.batchFaces.length;i++){
+    var fs=STORE.batchFaces[i];
+    h+='<div class="face-slot">';
+    h+='<span class="fs-num">'+(i+1)+'</span>';
+    h+='<span class="fs-avatar">'+fs.source+'</span>';
+    h+='<span class="fs-name">'+esc(fs.name)+'</span>';
+    h+='<button class="fs-action" onclick="toast(\'Open face selector for '+esc(fs.name)+'\')">Select Source</button>';
+    h+='<span class="fs-status '+(fs.mapped?'mapped':'pending')+'"></span>';
+    h+='</div>';
+  }
+
+  h+='<div class="btn-grp" style="margin-top:6px">';
+  h+='<button class="btn btn-sm btn-gh" onclick="if(STORE.batchTotalFaces<6){STORE.batchTotalFaces++;STORE.batchFaces.push({id:STORE.batchTotalFaces,source:\'👤\',name:\'Person '+STORE.batchTotalFaces+'\',mapped:false,status:\'pending\'});renderUI()}else{toast(\'Maximum 6 faces supported\',\'error\')}">+ Add Face Slot</button>';
+  h+='<button class="btn btn-sm btn-gh" onclick="if(STORE.batchFaces.length>1){STORE.batchFaces.pop();STORE.batchTotalFaces--;renderUI()}">− Remove Last</button>';
+  h+='</div></div>';
+
+  // Panel: Source Media + Batch Controls
+  h+='<div class="panel">';
+  h+='<div class="panel-hdr"><span class="panel-title"><span class="pi">📦</span>Batch Source &amp; Target</span></div>';
+  h+='<div class="dz" style="margin-bottom:8px"><span class="dz-i">🎞️</span>Drop source video with multiple faces<span class="dz-s">App detects all faces automatically</span></div>';
+  h+='<div style="display:flex;gap:6px;margin-bottom:8px"><input class="inp" type="text" placeholder="Or paste video URL" style="flex:1"><button class="btn btn-sm btn-gh">Import</button></div>';
+  
+  // Output settings
+  h+='<div style="display:flex;gap:8px;margin-bottom:10px">';
+  h+='<select class="sel" style="flex:1"><option>Replace All Mapped Faces</option><option>Replace Face #1 Only</option><option>Replace Faces #1 &amp; #2</option><option>Custom Selection</option></select>';
+  h+='<select class="sel" style="flex:1;width:auto;max-width:100px"><option>MP4</option><option>WEBM</option><option>MOV</option></select>';
+  h+='</div>';
+
+  // Action buttons
+  h+='<div class="btn-grp"><button class="btn btn-sm btn-p" style="flex:1" onclick="addBatchJob();toast(\'Batch job queued — '+(STORE.batchFaces.filter(function(f){return f.mapped}).length)+' faces mapped\',\'success\')">Queue Batch Job</button><button class="btn btn-sm btn-g" style="flex:1" onclick="startBatchQueue()">▶ Start All Queued</button></div>';
+  h+='</div>';
+
+  // Panel: Batch Queue (shows current jobs)
+  h+='<div class="panel">';
+  h+='<div class="panel-hdr"><span class="panel-title"><span class="pi">📋</span>Batch Queue</span><button class="panel-action" onclick="STORE.batchJobs=[];renderUI()">Clear All</button></div>';
+
+  if(STORE.batchJobs.length===0){
+    h+='<div style="text-align:center;padding:16px;color:#6b6b7a;font-size:12px">No batch jobs. Configure faces above and queue a job.</div>';
+  } else {
+    for(var j=0;j<STORE.batchJobs.length;j++){
+      var bj=STORE.batchJobs[j];
+      var statusClass=bj.status==='running'?'running':bj.status==='done'?'done':bj.status==='error'?'fail':'queued';
+      var statusLabel=bj.status==='running'?'Processing':bj.status==='done'?'Complete':bj.status==='error'?'Failed':'Queued';
+      h+='<div class="batch-card '+(bj.status==='running'?'processing':bj.status==='done'?'done':bj.status==='error'?'error':'')+'">';
+      h+='<div class="batch-hdr"><div class="b-icon">🎬</div><div class="b-info"><div class="b-title">'+esc(bj.name)+'</div><div class="b-meta">'+bj.faces+' faces · '+bj.resolution+'</div></div><span class="b-status '+statusClass+'">'+statusLabel+'</span></div>';
+      h+='<div class="batch-prog"><div class="bp-bar"><div class="bp-fill" style="width:'+bj.progress+'%;background:'+(bj.status==='done'?'#00d68f':bj.status==='error'?'#ff5252':'#ffa726')+'"></div></div><div class="bp-info"><span>'+bj.progress+'%</span><span>'+bj.time+'</span></div></div>';
+      h+='</div>';
+    }
+  }
+
+  // Add a demo button for testing
+  h+='<button class="btn btn-sm btn-gh btn-bl" style="margin-top:6px" onclick="addDemoBatchJobs()">+ Add Demo Batch Jobs</button>';
+
+  h+='</div></div>';
+  return h;
+}
+
+// ==== BATCH HELPERS ====
+function addBatchJob(){
+  var mappedCount=0;
+  for(var i=0;i<STORE.batchFaces.length;i++){if(STORE.batchFaces[i].mapped)mappedCount++;}
+  STORE.batchJobs.push({
+    id:Date.now(),
+    name:'Batch Swap — '+(STORE.batchJobs.length+1),
+    faces:mappedCount+'/'+STORE.batchFaces.length,
+    resolution:'1920×1080',
+    progress:0,
+    status:'queued',
+    time:'—'
+  });
+  renderUI();
+}
+
+function addDemoBatchJobs(){
+  STORE.batchJobs.push({id:Date.now()+1,name:'Group Dance Video',faces:'3/4',resolution:'1920×1080',progress:0,status:'queued',time:'—'});
+  STORE.batchJobs.push({id:Date.now()+2,name:'Interview Scene',faces:'2/3',resolution:'3840×2160',progress:0,status:'queued',time:'—'});
+  STORE.batchJobs.push({id:Date.now()+3,name:'Movie Clip Extraction',faces:'4/6',resolution:'1920×1080',progress:0,status:'queued',time:'—'});
+  renderUI();
+  toast('3 demo batch jobs added','success');
+}
+
+// ==== RENDER TAB 3: SYNC ====
+function renderSync(){
+  var h='<div style="display:flex;flex-direction:column;gap:10px">';
+  h+='<div class="panel"><div class="panel-hdr"><span class="panel-title"><span class="pi">🎤</span>Lip Sync Engine</span></div><div class="panel-desc">Upload audio to synchronize lip movements with your deepfake character.</div>';
+  h+='<div style="display:flex;gap:6px;margin-bottom:8px"><input class="inp" type="text" placeholder="Paste audio URL or text to synthesize" style="flex:1"><button class="btn btn-sm btn-p">Generate</button></div>';
+  h+='<div style="background:#1c1c21;border-radius:8px;padding:12px;margin-bottom:8px"><div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px"><span style="font-size:12px;font-weight:600">Audio Preview</span><span style="font-size:10px;color:#6b6b7a">00:00 / 00:14</span></div><div style="display:flex;align-items:flex-end;gap:2px;height:30px;padding:4px 0">';
+  for(var w=0;w<40;w++){var ht=4+Math.floor(Math.random()*22);h+='<div style="width:4px;height:'+ht+'px;border-radius:2px;background:'+(w<15?'#6c5ce7':'#2a2a32')+'"></div>';}
+  h+='</div></div><div class="btn-grp"><button class="btn btn-sm btn-p" style="flex:1">🎬 Generate Lip Sync Video</button><button class="btn btn-sm btn-gh">Upload Audio</button></div></div>';
+  h+='<div class="panel"><div class="panel-hdr"><span class="panel-title"><span class="pi">📁</span>Multi-Video Frame Sync</span></div><div class="panel-desc">Add multiple I2V generated videos. AI compares frames and selects the best movements.</div>';
+  h+='<div class="dz"><span class="dz-i">🎞️</span>Drop video files here<span class="dz-s">MP4 · WEBM · MOV — unlimited</span></div>';
+  if(STORE.videos.length===0){h+='<div style="text-align:center;padding:12px;color:#6b6b7a;font-size:12px">No videos imported yet</div>';}else{for(var i=0;i<STORE.videos.length;i++){h+='<div class="vi"><div class="vth">🎬</div><span class="vn">render_output_'+(i+1)+'.mp4</span><span class="vm">1920×1080</span><span class="vb">Synced</span><span class="vr" onclick="STORE.videos.splice('+i+',1);renderUI()">✕</span></div>';}}
+  h+='<div class="btn-grp" style="margin-top:8px"><button class="btn btn-sm btn-gh" style="flex:1" onclick="STORE.videos.push({});renderUI()">+ Import Video</button><button class="btn btn-sm btn-g" style="flex:1" onclick="toast(\'AI sync started — 3 videos queued\',\'success\')">🔗 AI Sync All</button></div></div>';
+  h+='<div class="panel"><div class="panel-hdr"><span class="panel-title"><span class="pi">📊</span>Frame Comparison</span><button class="panel-action">87.3% match</button></div>';
+  h+='<div class="cg"><div class="cc"><span class="cc-l">Anchor</span>Frame 001</div><div class="cc"><span class="cc-l">Var 1</span>Frame 001</div><div class="cc"><span class="cc-l">Var 2</span>Frame 001</div><div class="cc mg"><span class="cc-l" style="color:#6c5ce7">✦ Merged</span>Result</div></div>';
+  h+='<button class="btn btn-bl btn-w" onclick="toast(\'Frames merged successfully\',\'success\')">Auto Merge Selected Frames</button></div>';
+  h+='<div class="panel"><div class="panel-hdr"><span class="panel-title"><span class="pi">🧑‍🤝‍🧑</span>Character Mapping</span></div><div class="panel-desc">Select whether videos contain the same subjects for accurate face matching.</div>';
+  h+='<div style="display:flex;gap:16px;margin:8px 0"><label style="display:flex;align-items:center;gap:8px;font-size:12px;cursor:pointer"><input type="radio" name="cm" checked style="width:auto;accent-color:#6c5ce7"> Same Characters</label><label style="display:flex;align-items:center;gap:8px;font-size:12px;cursor:pointer"><input type="radio" name="cm" style="width:auto;accent-color:#6c5ce7"> Different Subjects</label></div>';
+  h+='<button class="btn btn-bl btn-p" onclick="toast(\'Character mapping applied\',\'success\')">Match &amp; Merge Frame Sequences</button></div></div>';
+  return h;
+}
+
+// ==== RENDER TAB 4: BLUR ====
+function renderBlur(){
+  var h='<div style="display:flex;flex-direction:column;gap:10px">';
+  h+='<div class="panel"><div class="panel-hdr"><span class="panel-title"><span class="pi">💧</span>Motion Tracking Blur</span></div><div class="panel-desc">AI-powered subject tracking applies blur that follows movement frame by frame.</div>';
+  h+='<div style="margin-bottom:12px"><div style="display:flex;justify-content:space-between;margin-bottom:4px"><label style="font-size:12px;font-weight:600">Blur Intensity</label><span style="font-size:12px;font-weight:600;color:#6c5ce7">45%</span></div>';
+  h+='<div class="rng-wrp"><div class="rng-fill" style="width:45%;background:#6c5ce7"></div><div class="rng-thmb" style="left:45%"></div></div><input type="range" min="0" max="100" value="45"></div>';
+  h+='<div class="btn-grp"><button class="btn btn-sm btn-p" style="flex:1">👤 Blur Faces</button><button class="btn btn-sm btn-gh" style="flex:1">👕 Blur Body</button><button class="btn btn-sm btn-gh" style="flex:1">🎯 Track &amp; Blur</button></div></div>';
+  h+='<div class="panel"><div class="panel-hdr"><span class="panel-title"><span class="pi">🎭</span>Overlay &amp; Mask Restore</span></div><div class="panel-desc">Restore original subjects that were blurred while preserving AI edits on other elements.</div>';
+  h+='<div style="display:flex;flex-direction:column;gap:6px;margin-bottom:10px"><div class="conn"><div class="conn-inf"><span class="conn-ic">📥</span><div><div class="conn-nm">Mask Layer</div><div class="conn-ds">Blur/overlay composite</div></div></div><button class="btn btn-sm btn-gh">Import</button></div>';
+  h+='<div class="conn"><div class="conn-inf"><span class="conn-ic">🖼️</span><div><div class="conn-nm">Original Layer</div><div class="conn-ds">Pre-blur source footage</div></div></div><button class="btn btn-sm btn-gh">Import</button></div></div>';
+  h+='<div style="background:#1c1c21;border-radius:8px;padding:10px 14px;margin-bottom:10px"><div style="display:flex;justify-content:space-between;align-items:center"><span style="font-size:11px;font-weight:600">Alpha Composite</span><span style="background:#00d68f;color:#000;font-size:9px;padding:2px 10px;border-radius:10px;font-weight:700">Ready</span></div><div class="pb" style="margin-top:6px"><div class="pf" style="width:100%"></div></div></div>';
+  h+='<button class="btn btn-bl btn-w" onclick="toast(\'Original subjects restored\',\'success\')">🪄 Restore Original Subjects</button></div>';
+  h+='<div class="panel"><div class="panel-hdr"><span class="panel-title"><span class="pi">📋</span>Blur &amp; Mask Tracks</span></div>';
+  h+='<div class="tr" style="border-left-color:#ff5252"><span class="tr-lb">🔴 Subject Face Blur</span><span class="tr-bd" style="color:#ff5252">Tracking</span><span class="tr-bd">Active</span></div>';
+  h+='<div class="tr" style="border-left-color:#ffa726"><span class="tr-lb">🟠 Background Blur</span><span class="tr-bd" style="color:#ffa726">Static</span><span class="tr-bd">Applied</span></div>';
+  h+='<div class="tr" style="border-left-color:#45aaf2"><span class="tr-lb">🔵 Mask Overlay Restore</span><span class="tr-bd" style="color:#45aaf2">Composite</span><span class="tr-bd">Active</span></div></div></div>';
+  return h;
+}
+
+// ==== RENDER TAB 5: CLOUD + EXPORT ====
+function renderCloud(){
+  var h='<div style="display:flex;flex-direction:column;gap:10px">';
+  // Export Queue
+  h+='<div class="panel"><div class="panel-hdr"><span class="panel-title"><span class="pi">📤</span>Export Queue</span><button class="panel-action">Clear All</button></div>';
+  if(STORE.exportQueue.length===0){h+='<div style="text-align:center;padding:16px;color:#6b6b7a;font-size:12px">No exports in queue.</div>';}else{for(var i=0;i<STORE.exportQueue.length;i++){var eq=STORE.exportQueue[i];h+='<div class="eq"><div class="eq-info"><div class="eq-title">'+esc(eq.name)+'</div><div class="eq-status">'+esc(eq.status)+' · '+esc(eq.format)+'</div></div><div class="eq-prog"><div class="pf" style="width:'+eq.progress+'%"></div></div><span class="eq-pct" style="color:'+(eq.progress===100?'#00d68f':'#ffa726')+'">'+eq.progress+'%</span><span class="eq-pct" style="width:auto;font-size:14px;color:#6b6b7a;cursor:pointer">✕</span></div>';}}
+  h+='<button class="btn btn-sm btn-gh btn-bl" style="margin-top:6px" onclick="STORE.exportQueue.push({name:\'deepfake_render.mp4\',status:\'Processing\',format:\'MP4 4K\',progress:0});renderUI();var _e=STORE.exportQueue.length-1;var _iv=setInterval(function(){STORE.exportQueue[_e].progress+=5;if(STORE.exportQueue[_e].progress>=100){STORE.exportQueue[_e].progress=100;STORE.exportQueue[_e].status=\'Complete\';clearInterval(_iv);toast(\'Export complete!\',\'success\')}renderUI()},300)">+ Add Test Export</button></div>';
+  // HF
+  h+='<div class="panel"><div class="panel-hdr"><span class="panel-title"><span class="pi">🤗</span>Hugging Face Spaces</span></div><div class="panel-desc">Connect your HF account to use community models for image-to-video generation.</div>';
+  h+='<div style="display:flex;gap:6px;margin-bottom:8px"><input class="inp" type="password" placeholder="HF Access Token" style="flex:1"><button class="btn btn-sm btn-p" onclick="toast(\'Connected to Hugging Face\',\'success\')">Connect</button></div>';
+  h+='<select class="sel" style="margin-bottom:8px"><option>Stable Video Diffusion</option><option>I2VGen-XL</option><option>Modelscope Text2Video</option><option>AnimateDiff</option></select><button class="btn btn-bl btn-p" onclick="toast(\'Running generation on HF Space\')">🚀 Run Generation on HF Space</button></div>';
+  // Colab
+  h+='<div class="panel"><div class="panel-hdr"><span class="panel-title"><span class="pi">🧪</span>Google Colab GPU (Free)</span></div><div class="panel-desc">Link a Ngrok tunnel for free remote tensor processing on T4/V100 GPUs.</div>';
+  h+='<div style="display:flex;gap:6px;margin-bottom:10px"><input class="inp" type="text" placeholder="https://xxxx.ngrok-free.app" style="flex:1"><button class="btn btn-sm btn-g" onclick="toast(\'Tunnel linked successfully\',\'success\')">Link Tunnel</button></div>';
+  h+='<div class="gpu"><div class="gpu-r"><span class="gpu-l">Status</span><span class="gpu-v dc">● Disconnected</span></div><div class="gpu-r"><span class="gpu-l">GPU Type</span><span class="gpu-v">NVIDIA T4 / V100</span></div><div class="gpu-r"><span class="gpu-l">VRAM</span><span class="gpu-v">16 GB GDDR6</span></div><div class="gpu-r"><span class="gpu-l">Session</span><span class="gpu-v">Free Tier</span></div></div>';
+  h+='<button class="btn btn-bl btn-gh" onclick="toast(\'Notebook URL copied to clipboard\',\'success\')">📋 Copy Colab Notebook URL</button></div>';
+  // Cloud Storage
+  h+='<div class="panel"><div class="panel-hdr"><span class="panel-title"><span class="pi">☁️</span>Cloud Storage</span></div>';
+  h+='<div class="conn"><div class="conn-inf"><span class="conn-ic">📦</span><div><div class="conn-nm">AWS S3</div><div class="conn-ds">Amazon Simple Storage Service</div></div></div><button class="btn btn-sm btn-gh">Connect</button></div>';
+  h+='<div class="conn"><div class="conn-inf"><span class="conn-ic">📁</span><div><div class="conn-nm">Google Drive</div><div class="conn-ds">15 GB free cloud storage</div></div></div><button class="btn btn-sm btn-gh">Connect</button></div>';
+  h+='<div class="conn"><div class="conn-inf"><span class="conn-ic">☁️</span><div><div class="conn-nm">Dropbox</div><div class="conn-ds">Cloud file synchronization</div></div></div><button class="btn btn-sm btn-gh">Connect</button></div></div>';
+  // Global Rules
+  h+='<div class="panel"><div class="panel-hdr"><span class="panel-title"><span class="pi">⚙️</span>Global Processing Rules</span></div>';
+  h+='<div class="rl"><div><div class="rl-t" style="color:#ff5252">🚫 Disable Safety Filters</div><div class="rl-d">Bypass all NSFW restrictions for unrestricted generation</div></div><input class="cbx" type="checkbox" '+(STORE.settings.safetyFilter?'':'checked')+' onchange="STORE.settings.safetyFilter=!this.checked"></div>';
+  h+='<div class="rl"><div><div class="rl-t">🔒 End-to-End Encryption</div><div class="rl-d">Encrypt all processed media at rest and in transit</div></div><input class="cbx" type="checkbox"></div>';
+  h+='<div class="rl"><div><div class="rl-t">💾 Auto-Save to Cloud</div><div class="rl-d">Automatically sync projects to connected cloud storage</div></div><input class="cbx" type="checkbox"></div></div></div>';
+  return h;
+}
+
+// ==== ROUTER ====
+function renderTabbar(idx){
+  var bar=document.getElementById('tabbar');
+  if(!bar)return;
+  var names=['Editor','FaceID','Batch','Sync','Blur','Cloud'];
+  var icons=['✂️','👤','👥','🎤','💧','📤'];
+  var h='';
+  for(var i=0;i<names.length;i++){h+='<a href="#/'+i+'" class="'+(i===idx?'tab-active':'')+'">'+icons[i]+' '+names[i]+'</a>';}
+  bar.innerHTML=h;
+}
+
+function renderUI(){
+  var idx=STORE.activeTab;
+  var el=document.getElementById('main');
+  if(!el)return;
+  var renders=[renderEditor,renderFaceID,renderBatch,renderSync,renderBlur,renderCloud];
+  el.innerHTML=renders[idx]();
+  renderTabbar(idx);
+}
+
+function route(){
+  var m=(location.hash.match(/^#\/(\d+)/)||[])[1];
+  var idx=parseInt(m,10);
+  if(isNaN(idx)||idx<0||idx>=6)idx=0;
+  STORE.activeTab=idx;
+  renderUI();
+}
+
+window.addEventListener('hashchange',route);
+window.addEventListener('DOMContentLoaded',route);
+if(document.readyState==='complete'||document.readyState==='interactive')route();
+</script>
+</body>
+</html>

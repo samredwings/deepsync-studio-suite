@@ -1,0 +1,279 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1.0,maximum-scale=1.0,user-scalable=no">
+<title>DeepSync Studio</title>
+<style>
+*{margin:0;padding:0;box-sizing:border-box}
+body{background:#09090b;color:#d4d4d8;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif;overflow:hidden;-webkit-tap-highlight-color:transparent}
+#app{width:100vw;height:100vh;display:flex;flex-direction:column}
+#topbar{display:flex;align-items:center;padding:6px 10px;background:#18181b;border-bottom:1px solid #27272a;gap:10px;flex-shrink:0}
+#topbar h1{font-size:15px;font-weight:700;color:#fff;flex-shrink:0;margin:0}
+#tabbar{display:flex;gap:3px;overflow-x:auto;flex:1;padding:2px 0}
+#tabbar a{white-space:nowrap;padding:6px 12px;border-radius:6px;font-size:12px;font-weight:600;text-decoration:none;transition:all .15s;flex-shrink:0}
+#main{flex:1;overflow-y:auto;-webkit-overflow-scrolling:touch}
+.panel{background:#18181b;border-radius:8px;border:1px solid #27272a;padding:14px;margin-bottom:10px}
+.panel h3{font-size:13px;margin:0 0 8px 0;border-bottom:1px solid #27272a;padding-bottom:6px}
+.panel p{font-size:11px;color:#a1a1aa;margin:0 0 8px 0}
+.btn{background:#4f46e5;color:#fff;border:none;padding:8px 14px;border-radius:5px;font-size:12px;font-weight:600;cursor:pointer}
+.btn-sm{padding:5px 10px;font-size:11px}
+.btn-warn{background:#eab308;color:#000}
+.btn-green{background:#22c55e;color:#000}
+.btn-danger{background:#ef4444;color:#fff}
+.btn-ghost{background:#27272a;border:1px solid #3f3f46;color:#fff}
+input,select{background:#27272a;border:1px solid #3f3f46;color:#fff;padding:7px 10px;border-radius:5px;font-size:12px;width:100%;outline:none}
+input:focus{border-color:#4f46e5}
+input[type=range]{width:100%;accent-color:#4f46e5}
+input[type=checkbox]{accent-color:#4f46e5;width:18px;height:18px}
+.flex{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.flex-c{display:flex;flex-direction:column;gap:8px}
+.flex-sb{display:flex;justify-content:space-between;align-items:center}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.badge{background:#27272a;padding:2px 8px;border-radius:10px;font-size:10px;color:#d4d4d8}
+.dropzone{border:2px dashed #3f3f46;padding:20px;text-align:center;border-radius:6px;color:#a1a1aa;font-size:12px;margin:10px 0}
+.face-avatar{width:42px;height:42px;background:#27272a;border-radius:50%;display:flex;align-items:center;justify-content:center;flex-shrink:0;font-size:18px}
+.face-avatar.active{border:2px solid #4f46e5}
+.track{background:#27272a;height:36px;border-radius:4px;display:flex;align-items:center;padding:0 10px;font-size:11px;margin-bottom:5px;gap:8px}
+.timeline-bar{height:4px;background:#3f3f46;border-radius:2px;position:relative;margin:6px 0}
+::-webkit-scrollbar{width:3px}::-webkit-scrollbar-track{background:#18181b}::-webkit-scrollbar-thumb{background:#3f3f46;border-radius:4px}
+</style>
+</head>
+<body>
+<div id="app">
+<div id="topbar"><h1>🎬 DeepSync</h1><div id="tabbar"></div></div>
+<div id="main"></div>
+</div>
+
+<script>
+var esc=function(s){return String(s).replace(/[&<>"']/g,function(c){return({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":"&#39;"})[c]})};
+
+var STORE={
+  faceModels:[
+    {id:1,name:'Model A',img:'👱',iters:18000,trained:true},
+    {id:2,name:'Model B',img:'👩',iters:4200,trained:false}
+  ],
+  videos:[],
+  settings:{safetyFilter:false,mutationTolerance:30,anchorFrame:1},
+  activeTab:0
+};
+
+var TABS=[
+  {
+    name:'Editor',icon:'✂️',
+    render:function(){
+      return '<div style="padding:10px;display:flex;flex-direction:column;height:100%;gap:8px">'+
+        '<div style="display:flex;gap:8px;flex:1;min-height:0">'+
+          '<div style="width:42px;background:#18181b;padding:6px 3px;border-radius:8px;display:flex;flex-direction:column;gap:8px;align-items:center;border:1px solid #27272a;flex-shrink:0">'+
+            '<button style="background:none;border:none;color:#fff;font-size:17px;padding:3px" title="Frame Extractor">✂️</button>'+
+            '<button style="background:none;border:none;color:#4f46e5;font-size:17px;padding:3px" title="Alpha Mask">🖌️</button>'+
+            '<button style="background:none;border:none;color:#fff;font-size:17px;padding:3px" title="Subject Tracker">🔲</button>'+
+            '<button style="background:none;border:none;color:#fff;font-size:17px;padding:3px" title="Blur">💧</button>'+
+            '<button style="background:none;border:none;color:#eab308;font-size:17px;padding:3px" title="Restore Original">🪄</button>'+
+          '</div>'+
+          '<div style="flex:1;background:#000;border:1px solid #27272a;border-radius:8px;display:flex;align-items:center;justify-content:center;overflow:hidden;position:relative">'+
+            '<div style="color:#52525b;font-size:12px;text-align:center">🎥 Frame Preview<br><span style="font-size:10px">Drop video to begin</span></div>'+
+            '<div style="position:absolute;border:2px dashed #22c55e;width:30%;height:40%;top:25%;left:30%;box-shadow:0 0 12px rgba(34,197,94,.2)">'+
+              '<span style="background:#22c55e;color:#000;font-size:8px;padding:1px 4px;position:absolute;top:-14px;left:-1px">● TRACKED</span>'+
+            '</div>'+
+          '</div>'+
+        '</div>'+
+        '<div style="background:#18181b;border-radius:8px;padding:10px;border:1px solid #27272a;flex-shrink:0">'+
+          '<div class="flex-sb" style="margin-bottom:8px">'+
+            '<h3 style="margin:0;font-size:13px">📊 Timeline</h3>'+
+            '<div class="flex" style="gap:4px">'+
+              '<button class="btn btn-sm btn-green">Export MP4</button>'+
+              '<button class="btn btn-sm btn-ghost" onclick="STORE.videos.push({});renderUI()">+ Track</button>'+
+            '</div>'+
+          '</div>'+
+          '<div class="track" style="border-left:3px solid #22c55e"><span style="flex:1">Base Anchor Track</span><span class="badge">Frame 001</span></div>'+
+          '<div class="track" style="border-left:3px solid #eab308"><span style="flex:1">Motion Flow Var 1</span><span class="badge">Compare</span></div>'+
+          '<div class="track" style="border-left:3px solid #ef4444"><span style="flex:1">Alpha Mask / Restored</span><span class="badge">Active</span></div>'+
+          '<div class="timeline-bar"><div style="height:100%;width:35%;background:linear-gradient(90deg,#4f46e5,#22c55e);border-radius:2px"></div><div style="position:absolute;left:35%;top:-4px;width:12px;height:12px;background:#fff;border-radius:50%"></div></div>'+
+          '<div class="flex-sb" style="margin-top:4px"><span style="font-size:10px;color:#71717a">00:00</span><span style="font-size:10px;color:#71717a">00:35:20</span></div>'+
+        '</div>'+
+      '</div>';
+    }
+  },
+  {
+    name:'FaceID',icon:'👤',
+    render:function(){
+      var html='<div style="padding:10px;display:flex;flex-direction:column;gap:10px">';
+
+      // Panel 1: Face DB + Trainer
+      html+='<div class="panel"><h3>👤 Face Database &amp; Deepfake Model</h3>'+
+        '<div class="dropzone">📥 Drop face images/videos to train facial recognition</div>'+
+        '<div class="flex" style="overflow-x:auto;padding-bottom:4px;margin-bottom:12px">';
+      for(var i=0;i<STORE.faceModels.length;i++){
+        var f=STORE.faceModels[i];
+        html+='<div class="face-avatar '+(f.trained?'active':'')+'" title="'+esc(f.name)+' - '+f.iters.toLocaleString()+' iters">'+f.img+'</div>';
+      }
+      html+='<div class="face-avatar" style="border:2px dashed #3f3f46;cursor:pointer" title="Add new model">+</div></div>';
+
+      html+='<div class="flex-c"><div class="flex-sb"><h4 style="font-size:12px;margin:0">🧠 Local Tensor Trainer</h4><span class="badge">Active: '+esc(STORE.faceModels[0].name)+'</span></div>'+
+        '<p style="font-size:10px;color:#a1a1aa;margin:4px 0">Iterations: '+STORE.faceModels[0].iters.toLocaleString()+' · Loss: 0.023</p>'+
+        '<div style="height:3px;background:#3f3f46;border-radius:2px;overflow:hidden"><div style="height:100%;width:65%;background:#4f46e5;border-radius:2px"></div></div>'+
+        '<div class="flex" style="margin-top:4px">'+
+          '<button class="btn btn-sm" style="flex:1" onclick="STORE.faceModels[0].iters+=500;renderUI()">▶ Train +500</button>'+
+          '<button class="btn btn-sm btn-warn" style="flex:1">🔄 Generate Face Swap</button>'+
+        '</div></div></div>';
+
+      // Panel 2: AI Consistency Engine
+      html+='<div class="panel"><h3>🎯 AI Consistency Engine</h3>'+
+        '<p>Detects facial mutations across frames and forces restoration to original identity.</p>'+
+        '<div style="margin:10px 0"><div class="flex-sb"><label style="font-size:12px">Anchor Frame</label><span style="font-size:11px;color:#4f46e5">Frame 001</span></div><input type="range" min="1" max="300" value="'+STORE.settings.anchorFrame+'"></div>'+
+        '<div style="margin-bottom:12px"><div class="flex-sb"><label style="font-size:12px">Mutation Tolerance</label><span style="font-size:11px">'+STORE.settings.mutationTolerance+'%</span></div>'+
+        '<div style="height:5px;background:linear-gradient(90deg,#22c55e,#eab308,#ef4444);border-radius:3px;position:relative;margin-top:4px"><div style="position:absolute;left:'+STORE.settings.mutationTolerance+'%;top:-3px;width:3px;height:11px;background:#fff;border-radius:1px;transform:translateX(-50%)"></div></div></div>'+
+        '<button class="btn btn-warn" style="width:100%">🔁 Enforce Starting Face Sync</button></div>';
+
+      // Panel 3: Face Replacement
+      html+='<div class="panel"><h3>🔄 Face Replacement Studio</h3>'+
+        '<div class="flex-c"><div class="flex-sb"><span style="font-size:12px">Source Face Model</span><span style="font-size:11px;color:#4f46e5">'+esc(STORE.faceModels[0].name)+'</span></div>'+
+        '<select><option>'+esc(STORE.faceModels[0].name)+' (Trained - '+STORE.faceModels[0].iters+' iters)</option><option>'+esc(STORE.faceModels[1].name)+' (In Progress - '+STORE.faceModels[1].iters+' iters)</option></select>'+
+        '<div class="flex" style="gap:6px;margin-top:4px"><button class="btn btn-sm" style="flex:1">Replace Selected Faces</button><button class="btn btn-sm btn-ghost" style="flex:1">Batch Process All</button></div></div></div>';
+
+      html+='</div>';
+      return html;
+    }
+  },
+  {
+    name:'Sync',icon:'🔗',
+    render:function(){
+      var html='<div style="padding:10px;display:flex;flex-direction:column;gap:10px">';
+
+      // Panel 1: Multi-video import
+      html+='<div class="panel"><h3>📁 Multi-Video Frame Sync</h3>'+
+        '<p>Add multiple I2V generated videos. AI compares frames and merges best movements.</p>'+
+        '<div class="dropzone">🎞️ Drop video files here<br><span style="font-size:10px">Supports: MP4, WEBM, MOV</span></div>';
+
+      if(STORE.videos.length===0){
+        html+='<p style="font-size:11px;color:#71717a;text-align:center;margin:8px 0">No videos added yet</p>';
+      } else {
+        for(var i=0;i<STORE.videos.length;i++){
+          html+='<div style="background:#27272a;padding:8px 10px;border-radius:5px;margin-bottom:4px;display:flex;align-items:center;gap:8px">'+
+            '<span>🎬</span><span style="flex:1;font-size:12px">Video '+(i+1)+'</span><span class="badge">Analyzed</span>'+
+            '<span style="font-size:10px;color:#71717a;cursor:pointer" onclick="STORE.videos.splice('+i+',1);renderUI()">✕</span></div>';
+        }
+      }
+
+      html+='<div class="flex" style="margin-top:8px">'+
+        '<button class="btn btn-sm" style="flex:1" onclick="STORE.videos.push({});renderUI()">+ Add Video</button>'+
+        '<button class="btn btn-sm btn-green" style="flex:1">🔗 AI Sync All</button></div></div>';
+
+      // Panel 2: Frame Comparison
+      html+='<div class="panel"><h3>📊 Frame Comparison Grid</h3><div class="grid2">'+
+        '<div style="background:#000;border-radius:5px;padding:20px;text-align:center;border:1px solid #27272a;color:#52525b;font-size:11px">Anchor<br>Frame 001</div>'+
+        '<div style="background:#000;border-radius:5px;padding:20px;text-align:center;border:1px solid #27272a;color:#52525b;font-size:11px">Var 1<br>Frame 001</div>'+
+        '<div style="background:#000;border-radius:5px;padding:20px;text-align:center;border:1px solid #27272a;color:#52525b;font-size:11px">Var 2<br>Frame 001</div>'+
+        '<div style="background:#000;border-radius:5px;padding:20px;text-align:center;border:1px solid #27272a;color:#52525b;font-size:11px">Merged<br>Result</div></div>'+
+        '<div class="flex-sb" style="margin-top:8px"><span style="font-size:10px;color:#71717a">Frame Similarity: 87.3%</span><button class="btn btn-sm btn-warn">Auto Merge Frame</button></div></div>';
+
+      // Panel 3: Character Mapping
+      html+='<div class="panel"><h3>🧑‍🤝‍🧑 Character Mapping</h3>'+
+        '<p>Select whether videos contain same characters for accurate cross-video face matching.</p>'+
+        '<div style="display:flex;gap:12px;margin:8px 0">'+
+        '<label style="font-size:12px;display:flex;align-items:center;gap:6px"><input type="radio" name="charMatch" checked> Same Characters</label>'+
+        '<label style="font-size:12px;display:flex;align-items:center;gap:6px"><input type="radio" name="charMatch"> Different Subjects</label></div>'+
+        '<button class="btn btn-sm" style="width:100%">Match &amp; Merge Frame Sequences</button></div>';
+
+      html+='</div>';
+      return html;
+    }
+  },
+  {
+    name:'Blur',icon:'💧',
+    render:function(){
+      return '<div style="padding:10px;display:flex;flex-direction:column;gap:10px">'+
+
+        '<div class="panel"><h3>💧 Motion Tracking Blur</h3><p>AI tracks subjects and applies blur that follows movement.</p>'+
+        '<div style="margin:10px 0"><div class="flex-sb"><label style="font-size:12px">Blur Intensity</label><span style="font-size:11px;color:#4f46e5">45%</span></div>'+
+        '<input type="range" min="0" max="100" value="45" style="margin-top:4px">'+
+        '<div class="flex" style="margin-top:8px;gap:6px">'+
+        '<button class="btn btn-sm" style="flex:1">👤 Blur Faces</button>'+
+        '<button class="btn btn-sm btn-ghost" style="flex:1">👕 Blur Body</button>'+
+        '<button class="btn btn-sm btn-ghost" style="flex:1">🎯 Track &amp; Blur</button></div></div></div>'+
+
+        '<div class="panel"><h3>🎭 Overlay &amp; Mask Restore</h3><p>Restore original blurred subjects while keeping AI edits on others.</p>'+
+        '<div class="flex-c" style="margin:10px 0">'+
+        '<div class="flex-sb"><span style="font-size:12px">📥 Mask Layer (blur overlay)</span><button class="btn btn-sm btn-ghost">Import Mask</button></div>'+
+        '<div class="flex-sb"><span style="font-size:12px">🖼️ Original Layer (pre-blur)</span><button class="btn btn-sm btn-ghost">Import Original</button></div>'+
+        '<div style="background:#27272a;padding:10px;border-radius:5px;margin-top:4px"><div class="flex-sb"><span style="font-size:11px">Alpha Composite</span><span class="badge">Ready</span></div>'+
+        '<div style="height:3px;background:#3f3f46;border-radius:2px;margin-top:6px;overflow:hidden"><div style="height:100%;width:100%;background:linear-gradient(90deg,#4f46e5,#ef4444,#22c55e)"></div></div></div>'+
+        '<button class="btn btn-warn" style="width:100%;margin-top:4px">🪄 Restore Original Subjects</button></div></div>'+
+
+        '<div class="panel"><h3>📋 Blur &amp; Mask Tracks</h3>'+
+        '<div class="track" style="border-left:3px solid #ef4444"><span>🔴 Subject Face Blur</span><span class="badge" style="margin-left:auto">Tracking Active</span></div>'+
+        '<div class="track" style="border-left:3px solid #f97316"><span>🟠 Background Blur</span><span class="badge" style="margin-left:auto">Static</span></div>'+
+        '<div class="track" style="border-left:3px solid #06b6d4"><span>🔵 Mask Overlay Restore</span><span class="badge" style="margin-left:auto">Active</span></div>'+
+        '</div></div>';
+    }
+  },
+  {
+    name:'Cloud',icon:'☁️',
+    render:function(){
+      return '<div style="padding:10px;display:flex;flex-direction:column;gap:10px">'+
+
+        '<div class="panel"><h3>🤗 Hugging Face Spaces</h3><p>Connect HF models for image-to-video generation using your login credentials.</p>'+
+        '<div class="flex" style="margin:10px 0;gap:6px"><input type="password" placeholder="HF Token / Credentials" style="flex:1"><button class="btn btn-sm">Connect</button></div>'+
+        '<select style="margin-top:4px"><option>Stable Video Diffusion</option><option>I2VGen-XL</option><option>Modelscope T2V</option></select>'+
+        '<button class="btn btn-sm" style="width:100%;margin-top:6px">🚀 Run Generation on HF Space</button></div>'+
+
+        '<div class="panel"><h3>🧪 Google Colab GPU (Free)</h3><p>Link Ngrok tunnel for free remote tensor processing on T4/V100 GPUs.</p>'+
+        '<div class="flex" style="margin:10px 0;gap:6px"><input type="text" placeholder="https://xxxx.ngrok-free.app" style="flex:1"><button class="btn btn-sm btn-green">Link Tunnel</button></div>'+
+        '<div style="background:#27272a;padding:8px 10px;border-radius:5px;font-size:11px">'+
+        '<div class="flex-sb"><span>Status</span><span style="color:#ef4444">● Disconnected</span></div>'+
+        '<div class="flex-sb"><span>GPU Type</span><span>T4 / V100</span></div>'+
+        '<div class="flex-sb"><span>VRAM</span><span>16 GB Available</span></div></div>'+
+        '<button class="btn btn-sm btn-ghost" style="width:100%;margin-top:6px">📋 Copy Colab Notebook URL</button></div>'+
+
+        '<div class="panel"><h3>☁️ Cloud Storage Connectors</h3>'+
+        '<div class="flex-c">'+
+        '<div class="flex-sb" style="padding:8px 0;border-bottom:1px solid #27272a"><span style="font-size:12px">📦 AWS S3</span><button class="btn btn-sm btn-ghost">Connect</button></div>'+
+        '<div class="flex-sb" style="padding:8px 0;border-bottom:1px solid #27272a"><span style="font-size:12px">📁 Google Drive</span><button class="btn btn-sm btn-ghost">Connect</button></div>'+
+        '<div class="flex-sb" style="padding:8px 0"><span style="font-size:12px">☁️ Dropbox</span><button class="btn btn-sm btn-ghost">Connect</button></div>'+
+        '</div></div>'+
+
+        '<div class="panel"><h3>⚙️ Global Processing Rules</h3>'+
+        '<div class="flex-sb" style="padding:10px 0;border-bottom:1px solid #27272a">'+
+        '<div><p style="margin:0;font-weight:600;font-size:12px;color:#ef4444">🚫 Disable Safety Filters</p><small style="color:#71717a;font-size:10px">Bypass all NSFW restrictions for unrestricted Deepfake generation</small></div>'+
+        '<input type="checkbox" '+(STORE.settings.safetyFilter?'':'checked')+' onchange="STORE.settings.safetyFilter=!this.checked">'+
+        '</div><div class="flex-sb" style="padding:10px 0"><span style="font-size:12px">🔒 End-to-End Encryption</span><input type="checkbox"></div></div>'+
+
+        '</div>';
+    }
+  }
+];
+
+function renderTabbar(idx){
+  var bar=document.getElementById('tabbar');
+  if(!bar)return;
+  var html='';
+  for(var i=0;i<TABS.length;i++){
+    html+='<a href="#/'+i+'" style="color:'+(i===idx?'#fff':'#a1a1aa')+';background:'+(i===idx?'#27272a':'transparent')+';border:1px solid '+(i===idx?'#3f3f46':'transparent')+'">'+
+      esc(TABS[i].icon)+' '+esc(TABS[i].name)+'</a>';
+  }
+  bar.innerHTML=html;
+}
+
+function renderUI(){
+  var idx=STORE.activeTab;
+  var el=document.getElementById('main');
+  if(!el)return;
+  el.innerHTML=TABS[idx].render();
+  renderTabbar(idx);
+}
+
+function route(){
+  var m=(location.hash.match(/^#\/(\d+)/)||[])[1];
+  var idx=parseInt(m,10);
+  if(isNaN(idx)||idx<0||idx>=TABS.length)idx=0;
+  STORE.activeTab=idx;
+  renderUI();
+}
+
+window.addEventListener('hashchange',route);
+window.addEventListener('DOMContentLoaded',route);
+if(document.readyState==='complete'||document.readyState==='interactive')route();
+</script>
+</body>
+</html>

@@ -1,0 +1,902 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+<title>DeepSync Studio Pro</title>
+<style>
+/* === ROOT VARIABLES (ANDROIDIDE COMPAT — hardcoded hex) === */
+* { margin: 0; padding: 0; box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+body { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; background: #0b0b0e; color: #e8e8ed; overflow-x: hidden; min-height: 100vh; }
+::-webkit-scrollbar { width: 4px; }
+::-webkit-scrollbar-track { background: #141417; }
+::-webkit-scrollbar-thumb { background: #6c5ce7; border-radius: 4px; }
+
+/* === TOP BAR === */
+.topbar { display: flex; align-items: center; justify-content: space-between; padding: 8px 16px; background: #0f0f13; border-bottom: 1px solid #1e1e24; position: sticky; top: 0; z-index: 100; }
+.topbar h1 { font-size: 18px; font-weight: 700; background: linear-gradient(135deg, #6c5ce7, #a29bfe); -webkit-background-clip: text; -webkit-text-fill-color: transparent; letter-spacing: 0.5px; }
+.topbar .version { font-size: 10px; color: #6c5ce7; background: #1a1a24; padding: 2px 8px; border-radius: 10px; }
+.topbar .top-actions { display: flex; gap: 8px; }
+.topbar .top-actions button { background: #1e1e24; border: 1px solid #2a2a34; color: #e8e8ed; padding: 4px 12px; border-radius: 6px; font-size: 11px; cursor: pointer; }
+
+/* === TAB NAV === */
+.tab-nav { display: flex; overflow-x: auto; background: #0f0f13; border-bottom: 1px solid #1e1e24; position: sticky; top: 44px; z-index: 99; -webkit-overflow-scrolling: touch; }
+.tab-nav button { flex-shrink: 0; padding: 10px 14px; border: none; background: transparent; color: #666; font-size: 12px; font-weight: 600; cursor: pointer; border-bottom: 2px solid transparent; transition: all 0.2s; white-space: nowrap; }
+.tab-nav button.active { color: #6c5ce7; border-bottom-color: #6c5ce7; }
+.tab-nav button .nav-icon { margin-right: 4px; }
+
+/* === PANELS === */
+.panel { display: none; padding: 12px 14px; padding-bottom: 80px; max-width: 800px; margin: 0 auto; }
+.panel.active { display: block; }
+.section { background: #141417; border-radius: 12px; padding: 14px; margin-bottom: 12px; border: 1px solid #1e1e24; }
+.section-title { font-size: 13px; font-weight: 700; color: #a29bfe; margin-bottom: 10px; display: flex; align-items: center; gap: 6px; }
+
+/* === FORM ELEMENTS === */
+label { font-size: 12px; color: #999; display: block; margin-bottom: 4px; margin-top: 8px; }
+input[type="text"], input[type="number"], input[type="url"], select, textarea { width: 100%; padding: 8px 10px; background: #1a1a24; border: 1px solid #2a2a34; border-radius: 8px; color: #e8e8ed; font-size: 13px; outline: none; }
+input[type="text"]:focus, select:focus, textarea:focus { border-color: #6c5ce7; }
+textarea { resize: vertical; min-height: 50px; font-family: inherit; }
+select { appearance: none; background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='6'%3E%3Cpath d='M0 0l5 6 5-6z' fill='%23666'/%3E%3C/svg%3E"); background-repeat: no-repeat; background-position: right 10px center; padding-right: 28px; }
+input[type="range"] { width: 100%; height: 4px; -webkit-appearance: none; appearance: none; background: #2a2a34; border-radius: 2px; outline: none; margin: 6px 0; }
+input[type="range"]::-webkit-slider-thumb { -webkit-appearance: none; width: 16px; height: 16px; border-radius: 50%; background: #6c5ce7; cursor: pointer; border: 2px solid #141417; }
+.range-row { display: flex; align-items: center; gap: 8px; }
+.range-row input[type="range"] { flex: 1; }
+.range-row .range-val { min-width: 30px; text-align: right; font-size: 12px; color: #a29bfe; font-weight: 600; }
+.btn-row { display: flex; gap: 6px; flex-wrap: wrap; margin: 6px 0; }
+.btn-preset { background: #1e1e24; border: 1px solid #2a2a34; color: #ccc; padding: 4px 10px; border-radius: 6px; font-size: 10px; cursor: pointer; }
+.btn-preset.active { background: #6c5ce7; border-color: #6c5ce7; color: #fff; }
+
+/* === BUTTONS === */
+.btn { padding: 8px 16px; border: none; border-radius: 8px; font-size: 13px; font-weight: 600; cursor: pointer; transition: all 0.2s; display: inline-flex; align-items: center; gap: 6px; }
+.btn-primary { background: #6c5ce7; color: #fff; }
+.btn-primary:hover { background: #5a4bd1; }
+.btn-secondary { background: #1e1e24; color: #e8e8ed; border: 1px solid #2a2a34; }
+.btn-danger { background: #e74c3c; color: #fff; }
+.btn-success { background: #2ecc71; color: #fff; }
+.btn-warning { background: #f39c12; color: #fff; }
+.btn-sm { padding: 4px 10px; font-size: 11px; }
+.btn-block { width: 100%; justify-content: center; }
+.btn:disabled { opacity: 0.4; cursor: not-allowed; }
+
+/* === TOGGLE SWITCH (CUSTOM) === */
+.toggle-row { display: flex; align-items: center; justify-content: space-between; padding: 6px 0; }
+.toggle-label { font-size: 12px; color: #ccc; }
+.toggle { position: relative; width: 42px; height: 22px; background: #2a2a34; border-radius: 11px; cursor: pointer; transition: background 0.2s; flex-shrink: 0; }
+.toggle.on { background: #6c5ce7; }
+.toggle::after { content: ''; position: absolute; top: 2px; left: 2px; width: 18px; height: 18px; background: #fff; border-radius: 50%; transition: transform 0.2s; }
+.toggle.on::after { transform: translateX(20px); }
+
+/* === CHECKBOX (CUSTOM) === */
+.cb-row { display: flex; align-items: center; gap: 8px; cursor: pointer; padding: 4px 0; }
+.cb-box { width: 18px; height: 18px; border: 2px solid #444; border-radius: 4px; display: flex; align-items: center; justify-content: center; flex-shrink: 0; transition: all 0.2s; }
+.cb-box.checked { background: #6c5ce7; border-color: #6c5ce7; }
+.cb-box.checked::after { content: '✓'; color: #fff; font-size: 12px; font-weight: bold; }
+.cb-label { font-size: 12px; color: #ccc; }
+
+/* === GRID === */
+.grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.grid-3 { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 8px; }
+
+/* === FACE SLOTS === */
+.face-slots { display: flex; gap: 6px; flex-wrap: wrap; }
+.face-slot { width: 48px; height: 48px; border-radius: 50%; background: #1e1e24; border: 2px dashed #333; display: flex; align-items: center; justify-content: center; font-size: 10px; color: #666; cursor: pointer; position: relative; overflow: hidden; }
+.face-slot.filled { border-color: #6c5ce7; background: #1a1a24; }
+.face-slot .remove-face { position: absolute; top: -2px; right: -2px; width: 16px; height: 16px; background: #e74c3c; border-radius: 50%; border: none; color: #fff; font-size: 8px; cursor: pointer; display: none; }
+.face-slot.filled .remove-face { display: flex; align-items: center; justify-content: center; }
+
+/* === QUEUE === */
+.queue-item { background: #1a1a24; border-radius: 8px; padding: 10px; margin-bottom: 6px; border-left: 3px solid #555; }
+.queue-item.status-processing { border-left-color: #f39c12; }
+.queue-item.status-done { border-left-color: #2ecc71; }
+.queue-item.status-error { border-left-color: #e74c3c; }
+.queue-item .q-header { display: flex; justify-content: space-between; font-size: 11px; }
+.queue-item .q-name { font-weight: 600; color: #e8e8ed; }
+.queue-item .q-status { font-size: 10px; padding: 2px 8px; border-radius: 10px; }
+.q-status.queued { background: #2a2a34; color: #999; }
+.q-status.processing { background: #f39c12; color: #fff; }
+.q-status.done { background: #2ecc71; color: #fff; }
+.q-status.error { background: #e74c3c; color: #fff; }
+.queue-item .q-bar { height: 3px; background: #2a2a34; border-radius: 2px; margin-top: 6px; overflow: hidden; }
+.queue-item .q-bar-fill { height: 100%; background: #6c5ce7; border-radius: 2px; transition: width 0.3s; width: 0%; }
+.queue-item .q-bar-fill.done { background: #2ecc71; }
+.queue-item .q-bar-fill.error { background: #e74c3c; }
+
+/* === TOAST === */
+.toast-container { position: fixed; bottom: 80px; left: 50%; transform: translateX(-50%); z-index: 9999; }
+.toast { background: #1e1e24; border: 1px solid #2a2a34; color: #e8e8ed; padding: 10px 20px; border-radius: 12px; font-size: 13px; box-shadow: 0 8px 32px rgba(0,0,0,0.5); animation: toastIn 0.3s ease; max-width: 90vw; text-align: center; }
+.toast.info { border-left: 3px solid #6c5ce7; }
+.toast.success { border-left: 3px solid #2ecc71; }
+.toast.error { border-left: 3px solid #e74c3c; }
+@keyframes toastIn { from { opacity: 0; transform: translateY(20px); } to { opacity: 1; transform: translateY(0); } }
+
+/* === CANVAS PREVIEW === */
+.canvas-container { position: relative; background: #000; border-radius: 8px; overflow: hidden; margin: 6px 0; min-height: 120px; border: 1px solid #1e1e24; }
+.canvas-container canvas { width: 100%; display: block; }
+
+/* === MAGIC BRUSH TOOLBAR === */
+.brush-toolbar { display: flex; gap: 6px; align-items: center; flex-wrap: wrap; padding: 6px 0; }
+.brush-toolbar button { width: 32px; height: 32px; border-radius: 6px; border: 1px solid #2a2a34; background: #1a1a24; color: #ccc; font-size: 14px; cursor: pointer; display: flex; align-items: center; justify-content: center; }
+.brush-toolbar button.active { background: #6c5ce7; border-color: #6c5ce7; color: #fff; }
+.brush-size { display: flex; align-items: center; gap: 6px; }
+.brush-size input[type="range"] { width: 60px; }
+
+/* === GARMENT GRID === */
+.garment-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; }
+.garment-item { background: #1a1a24; border: 1px solid #2a2a34; border-radius: 8px; padding: 8px; text-align: center; cursor: pointer; transition: all 0.2s; }
+.garment-item.active { border-color: #6c5ce7; background: #1e1e28; }
+.garment-item .g-icon { font-size: 24px; margin-bottom: 4px; }
+.garment-item .g-name { font-size: 9px; color: #999; }
+
+/* === STATUS BADGE === */
+.badge { display: inline-flex; align-items: center; gap: 4px; font-size: 10px; padding: 2px 8px; border-radius: 10px; font-weight: 600; }
+.badge-free { background: #1a2e1a; color: #2ecc71; }
+.badge-paid { background: #2e1a1a; color: #e74c3c; }
+.badge-hybrid { background: #2e2a1a; color: #f39c12; }
+
+/* === FEATURE LIST === */
+.feature-list { display: flex; flex-direction: column; gap: 4px; }
+.feature-item { display: flex; align-items: center; gap: 8px; padding: 6px 8px; background: #1a1a24; border-radius: 6px; font-size: 11px; }
+.feature-item .fi-icon { width: 20px; text-align: center; }
+.feature-item .fi-name { flex: 1; color: #e8e8ed; }
+.feature-item .fi-tab { color: #6c5ce7; font-size: 9px; background: #1a1a24; padding: 1px 6px; border-radius: 4px; }
+
+/* === RESPONSIVE === */
+@media (min-width: 600px) { .panel { padding: 20px; padding-bottom: 80px; } }
+</style>
+</head>
+<body>
+
+<!-- TOP BAR -->
+<div class="topbar">
+  <h1>✦ DeepSync Studio Pro</h1>
+  <div class="top-actions">
+    <button onclick="showToast('Project saved','success')">💾 Save</button>
+    <button onclick="showToast('Settings','info')">⚙️</button>
+  </div>
+</div>
+
+<!-- TAB NAVIGATION -->
+<div class="tab-nav" id="tabNav">
+  <button class="active" onclick="switchTab('tab-editor')"><span class="nav-icon">📝</span> Editor</button>
+  <button onclick="switchTab('tab-faceid')"><span class="nav-icon">👤</span> FaceID</button>
+  <button onclick="switchTab('tab-batch')"><span class="nav-icon">📦</span> Batch</button>
+  <button onclick="switchTab('tab-sync')"><span class="nav-icon">🔄</span> Sync</button>
+  <button onclick="switchTab('tab-blur')"><span class="nav-icon">💫</span> Blur</button>
+  <button onclick="switchTab('tab-effects')"><span class="nav-icon">✨</span> Effects</button>
+  <button onclick="switchTab('tab-dressup')"><span class="nav-icon">👗</span> DressUp</button>
+  <button onclick="switchTab('tab-cloud')"><span class="nav-icon">☁️</span> Cloud</button>
+</div>
+
+<!-- ==================== TAB 1: EDITOR ==================== -->
+<div class="panel active" id="tab-editor">
+  <div class="section">
+    <div class="section-title">📽️ Timeline & Frame Editor</div>
+    <div class="canvas-container" style="min-height:180px;">
+      <canvas id="editorCanvas" width="720" height="180"></canvas>
+    </div>
+    <div class="grid-2">
+      <div><label>Current Frame</label><input type="number" id="curFrame" value="0" min="0"></div>
+      <div><label>Total Frames</label><input type="number" id="totalFrames" value="120" min="1"></div>
+    </div>
+    <div class="range-row">
+      <span style="font-size:11px;color:#999;">◀</span>
+      <input type="range" id="timelineSlider" min="0" max="120" value="0">
+      <span style="font-size:11px;color:#999;">▶</span>
+    </div>
+    <div class="btn-row">
+      <button class="btn btn-secondary btn-sm" onclick="prevFrame()">◀ Prev</button>
+      <button class="btn btn-secondary btn-sm" onclick="nextFrame()">Next ▶</button>
+      <button class="btn btn-primary btn-sm" onclick="splitFrame()">✂️ Split</button>
+    </div>
+  </div>
+  <div class="section">
+    <div class="section-title">📋 Clip List</div>
+    <div id="clipList" style="font-size:12px;color:#888;padding:8px;">No clips. Split a frame to create clips.</div>
+  </div>
+  <div class="section" style="border:1px solid #2a2a34;">
+    <div class="section-title">📊 Feature Overview</div>
+    <div class="feature-list" id="featureOverview"></div>
+  </div>
+</div>
+
+<!-- ==================== TAB 2: FACEID ==================== -->
+<div class="panel" id="tab-faceid">
+  <div class="section">
+    <div class="section-title">👤 Face Database</div>
+    <div class="grid-2">
+      <div><label>Face Name</label><input type="text" id="faceName" placeholder="e.g. John Doe"></div>
+      <div><label>Source</label>
+        <select id="faceSource"><option>Camera</option><option>Gallery</option><option>Video Frame</option></select>
+      </div>
+    </div>
+    <div class="btn-row">
+      <button class="btn btn-primary btn-sm" onclick="addFace()">➕ Add Face</button>
+      <button class="btn btn-secondary btn-sm" onclick="scanFaces()">📷 Scan</button>
+    </div>
+    <div id="faceList" style="font-size:12px;color:#888;padding:6px;">No faces registered.</div>
+  </div>
+  <div class="section">
+    <div class="section-title">🧠 Deepfake Trainer</div>
+    <div class="grid-2">
+      <div><label>Training Epochs</label><input type="number" value="100" min="1" id="trainEpochs"></div>
+      <div><label>Batch Size</label><select id="batchSize"><option>4</option><option>8</option><option selected>16</option><option>32</option></select></div>
+    </div>
+    <div class="range-row"><label style="flex:1;font-size:12px;">Training Progress</label><span class="range-val" id="trainProgressVal">0%</span></div>
+    <input type="range" id="trainProgress" min="0" max="100" value="0">
+    <div class="btn-row">
+      <button class="btn btn-success btn-sm" onclick="startTraining()">▶ Start Training</button>
+      <button class="btn btn-danger btn-sm" onclick="stopTraining()">⏹ Stop</button>
+    </div>
+  </div>
+  <div class="section">
+    <div class="section-title">🔒 NSFW Safety Filter</div>
+    <div class="toggle-row">
+      <span class="toggle-label">Enable NSFW Content Filtering</span>
+      <div class="toggle" id="nsfwToggle" onclick="toggleNSFW()"></div>
+    </div>
+    <div style="font-size:11px;color:#888;margin-top:4px;" id="nsfwStatus">Status: Filtering OFF — unrestricted mode</div>
+  </div>
+  <div class="section">
+    <div class="section-title">🎯 AI Consistency Engine</div>
+    <div class="range-row"><label style="flex:1;font-size:12px;">Consistency Strength</label><span class="range-val" id="consistencyVal">75%</span></div>
+    <input type="range" id="consistencySlider" min="0" max="100" value="75" oninput="document.getElementById('consistencyVal').textContent=this.value+'%'">
+    <div style="font-size:11px;color:#888;margin-top:4px;">Ensures face appearance remains stable across all frames</div>
+  </div>
+</div>
+
+<!-- ==================== TAB 3: BATCH ==================== -->
+<div class="panel" id="tab-batch">
+  <div class="section">
+    <div class="section-title">👥 Multi-Face Assignment (up to 6)</div>
+    <div class="face-slots" id="faceSlots">
+      <div class="face-slot" onclick="addFaceSlot()" style="border-style:dashed;">+</div>
+    </div>
+  </div>
+  <div class="section">
+    <div class="section-title">📦 Batch Settings</div>
+    <div class="grid-2">
+      <div><label>Mode</label><select id="batchMode"><option>All Faces</option><option>Specific Faces</option><option>Custom Sequence</option></select></div>
+      <div><label>Format</label><select id="batchFormat"><option>MP4</option><option>WEBM</option><option>MOV</option></select></div>
+    </div>
+    <div class="section-title" style="margin-top:10px;">⚡ Resolution & Quality</div>
+    <div class="grid-2">
+      <div>
+        <label>Resolution</label>
+        <select id="resSelect">
+          <option value="720p">720p (1280×720)</option>
+          <option value="1080p">1080p (1920×1080)</option>
+          <option value="1440p">1440p 2K (2560×1440)</option>
+          <option value="2160p" selected>2160p 4K (3840×2160)</option>
+          <option value="4320p">4320p 8K (7680×4320)</option>
+        </select>
+      </div>
+      <div>
+        <label>FPS</label>
+        <select id="fpsSelect"><option>24</option><option selected>30</option><option>60</option></select>
+      </div>
+    </div>
+    <div class="grid-2">
+      <div>
+        <label>Encoder</label>
+        <select id="encoderSelect"><option>H.264</option><option>H.265 / HEVC</option><option>VP9</option><option>AV1</option></select>
+      </div>
+      <div>
+        <label>Bitrate</label>
+        <select id="bitrateSelect"><option>Standard (8 Mbps)</option><option selected>High (16 Mbps)</option><option>Ultra (32 Mbps)</option><option>Lossless</option></select>
+      </div>
+    </div>
+    <div class="range-row"><label style="flex:1;font-size:12px;">Quality</label><span class="range-val" id="qualityVal">90</span></div>
+    <input type="range" id="qualitySlider" min="0" max="100" value="90" oninput="updateQualityPresets()">
+    <div class="btn-row">
+      <button class="btn-preset" onclick="setQuality(40)">Draft</button>
+      <button class="btn-preset" onclick="setQuality(70)">Standard</button>
+      <button class="btn-preset active" onclick="setQuality(90)">Pro</button>
+      <button class="btn-preset" onclick="setQuality(100)">Master</button>
+    </div>
+    <div class="section-title" style="margin-top:10px;">🔄 AI Upscaler</div>
+    <div class="grid-2">
+      <div><label>Upscaler</label><select id="upscalerSelect"><option>None</option><option>2x</option><option>4x</option><option>ESRGAN Real</option></select></div>
+      <div><label>Face Enhancer</label><select id="faceEnhancerSelect"><option>None</option><option>GFPGAN</option><option>CodeFormer</option><option>RestoreFormer</option></select></div>
+    </div>
+    <div class="range-row"><label style="flex:1;font-size:12px;">Per-Face Pixel Boost</label><span class="range-val" id="pixelBoostVal">1024</span></div>
+    <input type="range" id="pixelBoostSlider" min="512" max="2048" step="256" value="1024" oninput="document.getElementById('pixelBoostVal').textContent=this.value">
+    <div class="section-title" style="margin-top:10px;">🎨 Color Grading</div>
+    <div class="grid-2">
+      <div><label>LUT</label><select id="lutSelect"><option>None</option><option>Cinematic</option><option>Vintage</option><option>Moody</option><option>Warm</option><option>Cool</option></select></div>
+    </div>
+    <div class="grid-3">
+      <div><label>Brightness</label><input type="range" min="-50" max="50" value="0" oninput="this.nextElementSibling.textContent=this.value"><span class="range-val" style="font-size:10px;">0</span></div>
+      <div><label>Contrast</label><input type="range" min="-50" max="50" value="0" oninput="this.nextElementSibling.textContent=this.value"><span class="range-val" style="font-size:10px;">0</span></div>
+      <div><label>Saturation</label><input type="range" min="-50" max="50" value="0" oninput="this.nextElementSibling.textContent=this.value"><span class="range-val" style="font-size:10px;">0</span></div>
+    </div>
+    <div class="btn-row" style="margin-top:8px;">
+      <button class="btn btn-primary btn-sm" onclick="addBatchJob()">📥 Add to Queue</button>
+      <button class="btn btn-success btn-sm" onclick="runBatchQueue()">▶ Start Queue</button>
+      <button class="btn btn-secondary btn-sm" onclick="addDemoJobs()">🎲 Demo Data</button>
+    </div>
+  </div>
+  <div class="section">
+    <div class="section-title">📋 Export Queue</div>
+    <div id="queueContainer" style="font-size:12px;color:#888;padding:6px;">Queue is empty.</div>
+  </div>
+  <div class="section" style="background:#0f0f13;">
+    <div class="section-title">📊 Batch Summary</div>
+    <div id="batchSummary" style="font-size:11px;color:#999;">No jobs queued.</div>
+  </div>
+</div>
+
+<!-- ==================== TAB 4: SYNC ==================== -->
+<div class="panel" id="tab-sync">
+  <div class="section">
+    <div class="section-title">🔄 Multi-Video Synchronization</div>
+    <div id="syncVideoList">
+      <div class="sync-item" style="background:#1a1a24;padding:8px;border-radius:6px;margin-bottom:6px;font-size:12px;">
+        <span>📹 Video 1</span>
+        <input type="text" placeholder="File path or URL" style="font-size:11px;padding:4px 6px;margin-top:4px;">
+      </div>
+      <div class="sync-item" style="background:#1a1a24;padding:8px;border-radius:6px;margin-bottom:6px;font-size:12px;">
+        <span>📹 Video 2</span>
+        <input type="text" placeholder="File path or URL" style="font-size:11px;padding:4px 6px;margin-top:4px;">
+      </div>
+    </div>
+    <button class="btn btn-secondary btn-sm" onclick="addSyncVideo()">➕ Add Video</button>
+    <button class="btn btn-primary btn-sm" style="margin-left:6px;" onclick="syncAll()">🔄 Sync All</button>
+  </div>
+  <div class="section">
+    <div class="section-title">🎯 Motion Blur</div>
+    <div class="range-row"><label style="flex:1;font-size:12px;">Blur Intensity</label><span class="range-val" id="blurIntensityVal">5</span></div>
+    <input type="range" id="blurIntensity" min="0" max="20" value="5" oninput="document.getElementById('blurIntensityVal').textContent=this.value">
+    <div class="range-row"><label style="flex:1;font-size:12px;">Direction</label><span class="range-val" id="blurDirVal">Horizontal</span></div>
+    <input type="range" min="0" max="360" value="0" oninput="updateBlurDir(this.value)">
+  </div>
+  <div class="section">
+    <div class="section-title">🎭 Mask Restore</div>
+    <div class="toggle-row">
+      <span class="toggle-label">Enable Mask Restoration</span>
+      <div class="toggle" onclick="this.classList.toggle('on')"></div>
+    </div>
+    <div class="range-row"><label style="flex:1;font-size:12px;">Feather Edge</label><span class="range-val">2px</span></div>
+    <input type="range" min="0" max="10" value="2">
+  </div>
+</div>
+
+<!-- ==================== TAB 5: BLUR ==================== -->
+<div class="panel" id="tab-blur">
+  <div class="section">
+    <div class="section-title">💫 Motion Blur Controls</div>
+    <div class="canvas-container" style="min-height:150px;">
+      <canvas id="blurCanvas" width="720" height="150"></canvas>
+    </div>
+    <div class="grid-2">
+      <div><label>Blur Type</label><select><option>Motion Blur</option><option>Gaussian</option><option>Radial</option><option>Zoom Blur</option></select></div>
+      <div><label>Strength</label><input type="number" value="8" min="0" max="50"></div>
+    </div>
+    <div class="range-row"><label style="flex:1;font-size:12px;">Angle</label><span class="range-val">45°</span></div>
+    <input type="range" min="0" max="360" value="45">
+    <div class="btn-row">
+      <button class="btn btn-primary btn-sm" onclick="applyBlur()">Apply Blur</button>
+      <button class="btn btn-secondary btn-sm" onclick="showToast('Preview updated','info')">Preview</button>
+    </div>
+  </div>
+  <div class="section">
+    <div class="section-title">🔧 Mask Restore</div>
+    <div class="toggle-row">
+      <span class="toggle-label">Restore Original Mask Areas</span>
+      <div class="toggle" onclick="this.classList.toggle('on')"></div>
+    </div>
+    <div style="font-size:11px;color:#888;">Select regions to exclude from blur effects</div>
+    <div class="brush-toolbar" style="margin-top:8px;">
+      <button class="active" title="Brush">✏️</button>
+      <button title="Eraser">🧹</button>
+      <div class="brush-size">
+        <span style="font-size:10px;">Size</span>
+        <input type="range" min="2" max="40" value="12">
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ==================== TAB 6: EFFECTS (NEW) ==================== -->
+<div class="panel" id="tab-effects">
+  <!-- === 6A: BACKGROUND REMOVAL === -->
+  <div class="section">
+    <div class="section-title">🖼️ Background Removal <span class="badge badge-free">FREE</span></div>
+    <div class="canvas-container" style="min-height:160px;">
+      <canvas id="bgRemoveCanvas" width="720" height="160"></canvas>
+    </div>
+    <div class="grid-2">
+      <div><label>Method</label>
+        <select id="bgMethod">
+          <option value="chroma">Chroma Key (Green/Blue)</option>
+          <option value="ai-u2net">AI U2Net (rembg)</option>
+          <option value="ai-modnet">AI MODNet</option>
+          <option value="manual">Manual Brush</option>
+        </select>
+      </div>
+      <div><label>Key Color</label>
+        <select id="chromaColor">
+          <option value="0,255,0">Green Screen</option>
+          <option value="0,0,255">Blue Screen</option>
+          <option value="255,0,0">Red Screen</option>
+        </select>
+      </div>
+    </div>
+    <div class="range-row"><label style="flex:1;font-size:12px;">Similarity</label><span class="range-val" id="chromaSimVal">0.4</span></div>
+    <input type="range" id="chromaSim" min="0" max="1" step="0.05" value="0.4" oninput="document.getElementById('chromaSimVal').textContent=this.value">
+    <div class="range-row"><label style="flex:1;font-size:12px;">Smoothness</label><span class="range-val" id="chromaSmoothVal">0.1</span></div>
+    <input type="range" id="chromaSmooth" min="0" max="0.5" step="0.01" value="0.1" oninput="document.getElementById('chromaSmoothVal').textContent=this.value">
+    <div class="btn-row">
+      <button class="btn btn-primary btn-sm" onclick="removeBackground()">✨ Remove Background</button>
+      <button class="btn btn-secondary btn-sm" onclick="loadBgImage()">📁 Load Image</button>
+      <button class="btn btn-secondary btn-sm" onclick="replaceBg()">🖼️ Replace BG</button>
+    </div>
+    <div style="font-size:10px;color:#888;margin-top:6px;">💡 AI methods (U2Net/MODNet) need native bridge. Chroma key runs in-browser on canvas.</div>
+  </div>
+  <!-- === 6B: MAGIC BRUSH INPAINTING === -->
+  <div class="section">
+    <div class="section-title">🪄 Magic Brush <span class="badge badge-free">FREE</span></div>
+    <div class="canvas-container" style="min-height:200px;position:relative;">
+      <canvas id="magicCanvas" width="720" height="200" style="position:absolute;top:0;left:0;z-index:1;"></canvas>
+      <canvas id="magicOverlay" width="720" height="200" style="position:absolute;top:0;left:0;z-index:2;"></canvas>
+    </div>
+    <div class="brush-toolbar">
+      <button id="mbBrush" class="active" onclick="setMagicTool('brush')" title="Brush">✏️</button>
+      <button id="mbEraser" onclick="setMagicTool('eraser')" title="Eraser">🧹</button>
+      <button id="mbUndo" onclick="magicUndo()" title="Undo">↩️</button>
+      <button id="mbClear" onclick="magicClear()" title="Clear Mask">🗑️</button>
+      <div class="brush-size">
+        <span style="font-size:10px;">Size</span>
+        <input type="range" id="magicBrushSize" min="4" max="60" value="20" oninput="updateMagicBrush()">
+      </div>
+    </div>
+    <div class="grid-2">
+      <div><label>Mode</label>
+        <select id="magicMode">
+          <option value="remove">Remove Object</option>
+          <option value="replace">Replace Object</option>
+          <option value="expand">Content-Aware Fill</option>
+        </select>
+      </div>
+      <div><label>Prompt (for replace)</label><input type="text" id="magicPrompt" placeholder="e.g. a red flower"></div>
+    </div>
+    <div class="btn-row">
+      <button class="btn btn-primary btn-sm" onclick="magicInpaint()">✨ Apply Inpaint</button>
+      <button class="btn btn-secondary btn-sm" onclick="loadMagicImage()">📁 Load Image</button>
+    </div>
+    <div style="font-size:10px;color:#888;margin-top:6px;">💡 Uses Lama Cleaner / SD Inpainting via native bridge. Brush mask is drawn on canvas overlay.</div>
+  </div>
+  <!-- === 6C: NSFW IMAGE & VIDEO EDIT === -->
+  <div class="section">
+    <div class="section-title">🔞 NSFW Image & Video Edit <span class="badge badge-hybrid">FREE+PAID</span></div>
+    <div class="toggle-row">
+      <span class="toggle-label">Enable NSFW Mode</span>
+      <div class="toggle" id="nsfwEditToggle" onclick="this.classList.toggle('on'); showToast('NSFW mode toggled','info')"></div>
+    </div>
+    <div style="font-size:11px;color:#888;margin-bottom:8px;">When enabled: uncensored image/video generation and editing using local SD XL / Wan 2.1 models</div>
+    <div class="grid-2">
+      <div>
+        <label>Edit Type</label>
+        <select id="nsfwEditType">
+          <option value="img2img">Image-to-Image</option>
+          <option value="txt2img">Text-to-Image</option>
+          <option value="video">Video Edit</option>
+          <option value="outpaint">Outpainting</option>
+        </select>
+      </div>
+      <div>
+        <label>Model</label>
+        <select id="nsfwModel">
+          <option>SD XL (Local)</option>
+          <option>SD 3.5 (Local)</option>
+          <option>Wan 2.1 (Local)</option>
+          <option>Flux 2 (Cloud)</option>
+        </select>
+      </div>
+    </div>
+    <div><label>Prompt</label><textarea id="nsfwPrompt" placeholder="Describe the desired output...">cinematic portrait, detailed skin texture, soft lighting, 8K</textarea></div>
+    <div><label>Negative Prompt</label><textarea id="nsfwNegPrompt" placeholder="What to avoid...">blurry, low quality, artifacts</textarea></div>
+    <div class="grid-2">
+      <div><label>Steps</label><input type="number" value="30" min="1" max="150"></div>
+      <div><label>Guidance</label><input type="number" value="7.5" min="1" max="20" step="0.5"></div>
+    </div>
+    <div class="btn-row">
+      <button class="btn btn-primary btn-sm" onclick="nsfwGenerate()">🚀 Generate</button>
+      <button class="btn btn-danger btn-sm" onclick="showToast('NSFW edit queued','info')">📥 Queue</button>
+    </div>
+    <div style="font-size:10px;color:#888;margin-top:6px;">💡 Free locally via SD XL / Wan 2.1 (12GB VRAM+). Cloud options require API keys.</div>
+  </div>
+</div>
+
+<!-- ==================== TAB 7: DRESSUP (NEW) ==================== -->
+<div class="panel" id="tab-dressup">
+  <div class="section">
+    <div class="section-title">👗 AI Virtual Dress-Up <span class="badge badge-free">FREE</span></div>
+    <div style="font-size:11px;color:#888;margin-bottom:8px;">Powered by IMAGDressing (AAAI 2025) + OpenTryOn + Stable Diffusion Inpainting. All local, uncensored.</div>
+    <div class="canvas-container" style="min-height:180px;">
+      <canvas id="dressupCanvas" width="720" height="180"></canvas>
+    </div>
+    <div class="grid-2">
+      <div><label>Mode</label>
+        <select id="dressupMode">
+          <option value="dress">👗 Dress Up</option>
+          <option value="undress">👁️ Undress</option>
+          <option value="swap">🔄 Style Swap</option>
+          <option value="custom">🎨 Custom Outfit</option>
+        </select>
+      </div>
+      <div><label>Style</label>
+        <select id="dressupStyle">
+          <option>Casual</option>
+          <option>Formal</option>
+          <option>Sportswear</option>
+          <option>Traditional</option>
+          <option>Fantasy</option>
+          <option>Swimwear</option>
+          <option>Lingerie</option>
+        </select>
+      </div>
+    </div>
+    <div class="section-title" style="margin-top:8px;font-size:11px;">📦 Garment Catalog</div>
+    <div class="garment-grid" id="garmentGrid">
+      <div class="garment-item" onclick="selectGarment(this)"><div class="g-icon">👕</div><div class="g-name">T-Shirt</div></div>
+      <div class="garment-item" onclick="selectGarment(this)"><div class="g-icon">👔</div><div class="g-name">Shirt</div></div>
+      <div class="garment-item" onclick="selectGarment(this)"><div class="g-icon">👗</div><div class="g-name">Dress</div></div>
+      <div class="garment-item" onclick="selectGarment(this)"><div class="g-icon">🧥</div><div class="g-name">Jacket</div></div>
+      <div class="garment-item" onclick="selectGarment(this)"><div class="g-icon">👖</div><div class="g-name">Pants</div></div>
+      <div class="garment-item" onclick="selectGarment(this)"><div class="g-icon">🩳</div><div class="g-name">Shorts</div></div>
+      <div class="garment-item" onclick="selectGarment(this)"><div class="g-icon">👙</div><div class="g-name">Swimwear</div></div>
+      <div class="garment-item" onclick="selectGarment(this)"><div class="g-icon">🩲</div><div class="g-name">Lingerie</div></div>
+    </div>
+    <div><label>Prompt Description</label><textarea id="dressupPrompt" placeholder="Describe the garment or output...">realistic clothing texture, natural draping, high detail</textarea></div>
+    <div class="range-row"><label style="flex:1;font-size:12px;">AI Guidance Strength</label><span class="range-val">7.0</span></div>
+    <input type="range" min="1" max="20" step="0.5" value="7.0" oninput="this.nextElementSibling.textContent=this.value"><span class="range-val" style="font-size:10px;display:none;"></span>
+    <div class="btn-row" style="margin-top:8px;">
+      <button class="btn btn-primary btn-sm" onclick="dressupGenerate()">✨ Generate</button>
+      <button class="btn btn-secondary btn-sm" onclick="dressupApply()">📷 Apply to Current</button>
+      <button class="btn btn-danger btn-sm" onclick="dressupClear()">🗑️ Clear</button>
+    </div>
+    <div style="font-size:10px;color:#888;margin-top:6px;">💡 Uses IMAGDressing + OpenTryOn models locally. No cloud API needed. All processing runs on-device.</div>
+  </div>
+  <div class="section">
+    <div class="section-title">🖼️ Source Image</div>
+    <div class="btn-row">
+      <button class="btn btn-secondary btn-sm" onclick="showToast('Camera (native bridge)','info')">📸 Camera</button>
+      <button class="btn btn-secondary btn-sm" onclick="showToast('Gallery (native bridge)','info')">🖼️ Gallery</button>
+      <button class="btn btn-secondary btn-sm" onclick="showToast('Current frame used','success')">🎞️ Current Frame</button>
+    </div>
+  </div>
+</div>
+
+<!-- ==================== TAB 8: CLOUD ==================== -->
+<div class="panel" id="tab-cloud">
+  <div class="section">
+    <div class="section-title">☁️ Cloud Storage</div>
+    <div class="grid-2">
+      <div><label>Provider</label><select id="cloudProvider"><option>Google Drive</option><option>Dropbox</option><option>Hugging Face</option><option>Custom S3</option></select></div>
+      <div><label>Action</label><select><option>Upload</option><option>Download</option><option>Sync</option></select></div>
+    </div>
+    <button class="btn btn-primary btn-block" onclick="cloudConnect()">🔗 Connect</button>
+  </div>
+  <div class="section">
+    <div class="section-title">🤗 Hugging Face Hub</div>
+    <div><label>Model Repository</label><input type="text" placeholder="username/model-name"></div>
+    <div><label>API Token</label><input type="password" placeholder="hf_xxxxxxxxxx"></div>
+    <div class="btn-row">
+      <button class="btn btn-primary btn-sm" onclick="showToast('Pulling model...','info')">⬇️ Pull Model</button>
+      <button class="btn btn-secondary btn-sm" onclick="showToast('Pushing to Hub...','info')">⬆️ Push Results</button>
+    </div>
+  </div>
+  <div class="section">
+    <div class="section-title">🧪 Google Colab Integration</div>
+    <div><label>Colab Notebook URL</label><input type="url" placeholder="https://colab.research.google.com/..."></div>
+    <button class="btn btn-primary btn-block" onclick="showToast('Launching Colab...','info')">🚀 Launch in Colab</button>
+    <div style="font-size:11px;color:#888;margin-top:6px;">Use Colab GPUs for training and heavy inference</div>
+  </div>
+</div>
+
+<!-- TOAST CONTAINER -->
+<div class="toast-container" id="toastContainer"></div>
+
+<script>
+/* ================================================================
+   DEEPSYNC STUDIO PRO — FULL JAVASCRIPT ENGINE
+   ================================================================
+   ALL ES5 SYNTAX — AndroidIDE compatible
+   Single file, no external dependencies
+   ================================================================ */
+
+/* === GLOBALS === */
+var clips = [];
+var currentFrameIdx = 0;
+var totalFrames = 120;
+var faceDB = [];
+var faceSlotCount = 0;
+var queue = [];
+var queueRunning = false;
+var magicTool = 'brush';
+var magicHistory = [];
+
+/* === TOAST SYSTEM === */
+function showToast(msg, type) {
+  type = type || 'info';
+  var container = document.getElementById('toastContainer');
+  var t = document.createElement('div');
+  t.className = 'toast ' + type;
+  t.textContent = msg;
+  container.appendChild(t);
+  setTimeout(function() { if (t.parentNode) t.parentNode.removeChild(t); }, 2500);
+}
+
+/* === TAB SWITCHING === */
+function switchTab(tabId) {
+  var panels = document.querySelectorAll('.panel');
+  for (var i = 0; i < panels.length; i++) { panels[i].classList.remove('active'); }
+  var target = document.getElementById(tabId);
+  if (target) target.classList.add('active');
+  var buttons = document.querySelectorAll('.tab-nav button');
+  for (var j = 0; j < buttons.length; j++) { buttons[j].classList.remove('active'); }
+  var idx = Array.prototype.indexOf.call(panels, target);
+  if (idx >= 0 && buttons[idx]) buttons[idx].classList.add('active');
+}
+
+/*=== FEATURE OVERVIEW POPULATION ===*/
+function buildFeatureOverview() {
+  var features = [
+    {icon:'✂️', name:'Frame Splitting & Timeline', tab:'Editor', cost:'FREE'},
+    {icon:'👤', name:'Face Database (Face ID)', tab:'FaceID', cost:'FREE'},
+    {icon:'🧠', name:'Deepfake Training UI', tab:'FaceID', cost:'FREE+Colab'},
+    {icon:'🎯', name:'AI Consistency Engine', tab:'FaceID', cost:'FREE'},
+    {icon:'🔒', name:'NSFW Safety Filter Toggle', tab:'FaceID', cost:'FREE'},
+    {icon:'📦', name:'Batch & Multi-Face (up to 6)', tab:'Batch', cost:'FREE'},
+    {icon:'📺', name:'4K/8K Resolution + Quality', tab:'Batch', cost:'FREE'},
+    {icon:'🎞️', name:'Encoder/Bitrate/FPS Controls', tab:'Batch', cost:'FREE'},
+    {icon:'🔄', name:'AI Upscaling (ESRGAN)', tab:'Batch', cost:'FREE'},
+    {icon:'🌈', name:'Face Enhancement (GFPGAN)', tab:'Batch', cost:'FREE'},
+    {icon:'🎨', name:'Color Grading (LUT+Sliders)', tab:'Batch', cost:'FREE'},
+    {icon:'🔄', name:'Multi-Video Sync', tab:'Sync', cost:'FREE'},
+    {icon:'💫', name:'Motion Blur', tab:'Blur', cost:'FREE'},
+    {icon:'🎭', name:'Mask Restore', tab:'Blur', cost:'FREE'},
+    {icon:'🖼️', name:'Background Removal', tab:'Effects', cost:'FREE'},
+    {icon:'🪄', name:'Magic Brush Inpainting', tab:'Effects', cost:'FREE'},
+    {icon:'🔞', name:'NSFW Image & Video Edit', tab:'Effects', cost:'FREE+PAID'},
+    {icon:'👗', name:'AI Dress Up / Undress', tab:'DressUp', cost:'FREE'},
+    {icon:'☁️', name:'Cloud + HF + Colab', tab:'Cloud', cost:'FREE+PAID'}
+  ];
+  var container = document.getElementById('featureOverview');
+  if (!container) return;
+  var html = '';
+  for (var i = 0; i < features.length; i++) {
+    var badge = features[i].cost === 'FREE' ? '<span class="badge badge-free">FREE</span>' :
+                features[i].cost.indexOf('PAID') >= 0 ? '<span class="badge badge-hybrid">' + features[i].cost + '</span>' :
+                '<span class="badge badge-hybrid">' + features[i].cost + '</span>';
+    html += '<div class="feature-item"><span class="fi-icon">' + features[i].icon + '</span><span class="fi-name">' + features[i].name + '</span>' + badge + '<span class="fi-tab">' + features[i].tab + '</span></div>';
+  }
+  container.innerHTML = html;
+}
+
+/* === EDITOR FUNCTIONS === */
+function prevFrame() {
+  var slider = document.getElementById('timelineSlider');
+  var val = parseInt(slider.value) - 1;
+  if (val < 0) val = 0;
+  slider.value = val;
+  document.getElementById('curFrame').value = val;
+  drawEditorFrame(val);
+}
+function nextFrame() {
+  var slider = document.getElementById('timelineSlider');
+  var val = parseInt(slider.value) + 1;
+  var max = parseInt(document.getElementById('totalFrames').value);
+  if (val > max) val = max;
+  slider.value = val;
+  document.getElementById('curFrame').value = val;
+  drawEditorFrame(val);
+}
+function splitFrame() {
+  var frame = parseInt(document.getElementById('curFrame').value);
+  clips.push({start: frame, end: frame + 10, name: 'Clip ' + (clips.length + 1)});
+  updateClipList();
+  showToast('Frame ' + frame + ' split into clip', 'success');
+}
+function updateClipList() {
+  var el = document.getElementById('clipList');
+  if (clips.length === 0) { el.innerHTML = 'No clips. Split a frame to create clips.'; return; }
+  var html = '';
+  for (var i = 0; i < clips.length; i++) {
+    html += '<div style="display:flex;justify-content:space-between;padding:4px 0;border-bottom:1px solid #1a1a24;"><span>' + clips[i].name + '</span><span style="color:#888;">F' + clips[i].start + '-' + clips[i].end + '</span></div>';
+  }
+  el.innerHTML = html;
+}
+function drawEditorFrame(frame) {
+  var canvas = document.getElementById('editorCanvas');
+  if (!canvas) return;
+  var ctx = canvas.getContext('2d');
+  ctx.fillStyle = '#0a0a0c';
+  ctx.fillRect(0, 0, canvas.width, canvas.height);
+  ctx.fillStyle = '#1e1e24';
+  ctx.font = '12px monospace';
+  ctx.fillText('Frame ' + frame + ' / ' + totalFrames, 10, 20);
+  // Draw simple waveform bars
+  var barCount = 60;
+  for (var i = 0; i < barCount; i++) {
+    var h = 20 + Math.sin(i * 0.3 + frame * 0.1) * 30 + Math.random() * 5;
+    ctx.fillStyle = i % 5 === 0 ? '#6c5ce7' : '#2a2a34';
+    ctx.fillRect(i * 12 + 4, 100 - h/2, 8, h);
+  }
+}
+
+/* === FACE ID FUNCTIONS === */
+function addFace() {
+  var name = document.getElementById('faceName').value.trim();
+  if (!name) { showToast('Enter a face name', 'error'); return; }
+  faceDB.push({id: Date.now(), name: name, source: document.getElementById('faceSource').value});
+  updateFaceList();
+  document.getElementById('faceName').value = '';
+  showToast('Face "' + name + '" registered', 'success');
+}
+function updateFaceList() {
+  var el = document.getElementById('faceList');
+  if (faceDB.length === 0) { el.innerHTML = 'No faces registered.'; return; }
+  var html = '';
+  for (var i = 0; i < faceDB.length; i++) {
+    html += '<div style="display:flex;justify-content:space-between;padding:4px 0;border-bottom:1px solid #1a1a24;"><span>👤 ' + faceDB[i].name + '</span><span style="color:#888;">' + faceDB[i].source + '</span></div>';
+  }
+  el.innerHTML = html;
+}
+function scanFaces() { showToast('Scanning frames for faces...', 'info'); }
+function startTraining() {
+  var slider = document.getElementById('trainProgress');
+  var val = 0;
+  function trainStep() {
+    if (val >= 100) { showToast('Training complete!', 'success'); return; }
+    val += Math.floor(Math.random() * 5) + 1;
+    if (val > 100) val = 100;
+    slider.value = val;
+    document.getElementById('trainProgressVal').textContent = val + '%';
+    setTimeout(trainStep, 300 + Math.random() * 400);
+  }
+  trainStep();
+  showToast('Training started (' + document.getElementById('trainEpochs').value + ' epochs)', 'info');
+}
+function stopTraining() { showToast('Training stopped', 'error'); }
+function toggleNSFW() {
+  var t = document.getElementById('nsfwToggle');
+  t.classList.toggle('on');
+  var status = t.classList.contains('on') ? 'Filtering ON — content blocked' : 'Filtering OFF — unrestricted mode';
+  document.getElementById('nsfwStatus').textContent = 'Status: ' + status;
+}
+function updateQualityPresets() {
+  var val = document.getElementById('qualitySlider').value;
+  document.getElementById('qualityVal').textContent = val;
+}
+function setQuality(val) {
+  document.getElementById('qualitySlider').value = val;
+  document.getElementById('qualityVal').textContent = val;
+  var btns = document.querySelectorAll('.btn-preset');
+  for (var i = 0; i < btns.length; i++) { btns[i].classList.remove('active'); }
+  var labels = {40:'Draft',70:'Standard',90:'Pro',100:'Master'};
+  var label = labels[val];
+  if (label) {
+    var all = document.querySelectorAll('.btn-preset');
+    for (var j = 0; j < all.length; j++) {
+      if (all[j].textContent === label) all[j].classList.add('active');
+    }
+  }
+}
+
+/* === BATCH / QUEUE FUNCTIONS === */
+function addFaceSlot() {
+  if (faceSlotCount >= 6) { showToast('Maximum 6 faces', 'error'); return; }
+  faceSlotCount++;
+  var container = document.getElementById('faceSlots');
+  var slot = document.createElement('div');
+  slot.className = 'face-slot filled';
+  slot.innerHTML = '<span>F' + faceSlotCount + '</span><button class="remove-face" onclick="removeFaceSlot(this)">✕</button>';
+  container.insertBefore(slot, container.lastChild);
+}
+function removeFaceSlot(btn) {
+  var slot = btn.parentNode;
+  slot.parentNode.removeChild(slot);
+  faceSlotCount--;
+}
+function addBatchJob() {
+  var name = 'Job ' + (queue.length + 1);
+  var res = document.getElementById('resSelect').value;
+  var quality = document.getElementById('qualitySlider').value;
+  queue.push({
+    id: Date.now(),
+    name: name,
+    resolution: res,
+    quality: quality,
+    status: 'queued',
+    progress: 0
+  });
+  renderQueue();
+  updateBatchSummary();
+  showToast('Job added to queue', 'success');
+}
+function addDemoJobs() {
+  var names = ['Scene 1 - Closeup', 'Scene 2 - Wide', 'Scene 3 - Group', 'Scene 4 - Action'];
+  for (var i = 0; i < names.length; i++) {
+    queue.push({
+      id: Date.now() + i,
+      name: names[i],
+      resolution: '2160p',
+      quality: 90,
+      status: 'queued',
+      progress: 0
+    });
+  }
+  renderQueue();
+  updateBatchSummary();
+  showToast('Added ' + names.length + ' demo jobs', 'success');
+}
+function renderQueue() {
+  var container = document.getElementById('queueContainer');
+  if (queue.length === 0) { container.innerHTML = 'Queue is empty.'; return; }
+  var html = '';
+  for (var i = 0; i < queue.length; i++) {
+    var j = queue[i];
+    var statusClass = j.status === 'queued' ? 'queued' : j.status === 'processing' ? 'processing' : j.status === 'done' ? 'done' : 'error';
+    var barClass = j.status === 'done' ? 'done' : j.status === 'error' ? 'error' : '';
+    html += '<div class="queue-item status-' + j.status + '">' +
+      '<div class="q-header"><span class="q-name">' + j.name + '</span><span class="q-status ' + statusClass + '">' + j.status.toUpperCase() + '</span></div>' +
+      '<div style="font-size:10px;color:#888;">' + j.resolution + ' | Q: ' + j.quality + '%</div>' +
+      '<div class="q-bar"><div class="q-bar-fill ' + barClass + '" style="width:' + j.progress + '%;"></div></div>' +
+      '</div>';
+  }
+  container.innerHTML = html;
+}
+function updateBatchSummary() {
+  var el = document.getElementById('batchSummary');
+  if (queue.length === 0) { el.innerHTML = 'No jobs queued.'; return; }
+  var total = queue.length;
+  var done = 0;
+  for (var i = 0; i < queue.length; i++) { if (queue[i].status === 'done') done++; }
+  var estSize = total * 3840 * 2160 * 30 * 10 / 1000000;
+  el.innerHTML = '<span>Jobs: ' + total + ' | Completed: ' + done + ' | Est. total size: ~' + Math.round(estSize) + ' MB</span>';
+}
+function runBatchQueue() {
+  if (queueRunning) { showToast('Queue already running', 'error'); return; }
+  if (queue.length === 0) { showToast('Queue is empty', 'error'); return; }
+  queueRunning = true;
+  var idx = 0;
+  function processNext() {
+    if (idx >= queue.length) {
+      queueRunning = false;
+      showToast('All jobs complete!', 'success');
+      return;
+    }
+    var job = queue[idx];
+    if (job.status === 'done') { idx++; processNext(); return; }
+    job.status = 'processing';
+    renderQueue();
+    var progress = 0;
+    function processStep() {
+      progress += Math.floor(Math.random() * 8) + 3;
+      if (progress >= 100) {
+        progress = 100;
+        job.status = 'done';
+        job.progress = progress;
+        renderQueue();
+        updateBatchSummary();
+        idx++;
+        setTimeout(processNext, 200);
+        return;
+      }
+      job.progress = progress;
+      renderQueue();
+      setTimeout(processStep, 150 + Math.random() * 200);
+    }
+    setTimeout(processStep, 200);
+  }
+  processNext();
+  showToast('Queue started (' + queue.length + ' jobs)', 'info');
+}
+
+/* === SYNC FUNCTIONS === */
+var syncVideoCount = 2;
+function addSyncVideo() {
+  syncVideoCount++;
+  var list = document.getElementById('syncVideoList');
+  var item = document.createElement('div

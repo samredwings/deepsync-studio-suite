@@ -1,0 +1,35 @@
+DeepSyncStudio/
+├── app/
+│   ├── build.gradle
+│   └── src/
+│       └── main/
+│           ├── AndroidManifest.xml
+│           ├── java/com/deepsync/studio/
+│           │   ├── MainActivity.java
+│           │   ├── JSInterface.java
+│           │   └── NativeUtils.java
+│           ├── res/
+│           │   ├── drawable/
+│           │   │   └── icon.png
+│           │   ├── layout/
+│           │   │   └── activity_main.xml
+│           │   └── values/
+│           │       ├── strings.xml
+│           │       ├── colors.xml
+│           │       └── themes.xml
+│           └── assets/
+│               ├── index.html
+│               ├── css/
+│               │   └── app.css
+│               └── js/
+│                   ├── app.js
+│                   ├── router.js
+│                   ├── tabs.js
+│                   └── store.js
+├── build.gradle
+├── settings.gradle
+├── gradle.properties
+└── gradle/
+    └── wrapper/
+        ├── gradle-wrapper.jar
+        └── gradle-wrapper.properties

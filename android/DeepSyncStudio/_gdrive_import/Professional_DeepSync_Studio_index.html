@@ -1,0 +1,926 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1.0,maximum-scale=1.0,user-scalable=no">
+<title>DeepSync Studio</title>
+<style>
+/* ===== DESIGN SYSTEM ===== */
+:root{
+  --bg: #0b0b0e;
+  --surface: #141417;
+  --surface2: #1c1c21;
+  --surface3: #25252b;
+  --border: #2a2a32;
+  --border2: #363640;
+  --text: #e8e8ed;
+  --text2: #a1a1b0;
+  --text3: #6b6b7a;
+  --primary: #6c5ce7;
+  --primary-hover: #7c6ff8;
+  --primary-glow: rgba(108,92,231,0.25);
+  --success: #00d68f;
+  --warn: #ffa726;
+  --danger: #ff5252;
+  --accent-blue: #45aaf2;
+  --radius: 12px;
+  --radius-sm: 8px;
+  --shadow: 0 4px 24px rgba(0,0,0,0.4);
+  --font: -apple-system,BlinkMacSystemFont,'SF Pro Display','Segoe UI',Roboto,Inter,sans-serif;
+}
+
+*{margin:0;padding:0;box-sizing:border-box}
+html,body{height:100%;overflow:hidden}
+body{
+  background:var(--bg);
+  color:var(--text);
+  font-family:var(--font);
+  -webkit-font-smoothing:antialiased;
+  -moz-osx-font-smoothing:grayscale;
+  -webkit-tap-highlight-color:transparent;
+  user-select:none;
+}
+
+/* ===== STATUS BAR (iOS/Android safe area simulation) ===== */
+#status-bar{
+  height:44px;
+  background:var(--surface);
+  display:flex;
+  align-items:center;
+  justify-content:space-between;
+  padding:0 20px;
+  font-size:11px;
+  font-weight:600;
+  color:var(--text2);
+  border-bottom:1px solid var(--border);
+  flex-shrink:0;
+}
+#status-bar .time{font-weight:700;color:var(--text)}
+#status-bar .icons{display:flex;gap:6px;align-items:center;font-size:12px}
+
+/* ===== TOP BAR ===== */
+#topbar{
+  display:flex;
+  align-items:center;
+  padding:8px 16px;
+  background:var(--surface);
+  border-bottom:1px solid var(--border);
+  gap:12px;
+  flex-shrink:0;
+  min-height:52px;
+}
+#topbar .logo{
+  font-size:18px;
+  font-weight:800;
+  background:linear-gradient(135deg,var(--primary),var(--accent-blue));
+  -webkit-background-clip:text;
+  -webkit-text-fill-color:transparent;
+  background-clip:text;
+  letter-spacing:-0.5px;
+  flex-shrink:0;
+}
+#topbar .logo-sub{
+  font-size:9px;
+  font-weight:600;
+  color:var(--text3);
+  text-transform:uppercase;
+  letter-spacing:1.5px;
+  margin-top:-2px;
+}
+#tabbar{
+  display:flex;
+  gap:2px;
+  overflow-x:auto;
+  flex:1;
+  padding:2px 0;
+  -ms-overflow-style:none;
+  scrollbar-width:none;
+}
+#tabbar::-webkit-scrollbar{display:none}
+#tabbar a{
+  white-space:nowrap;
+  padding:6px 14px;
+  border-radius:var(--radius-sm);
+  font-size:12px;
+  font-weight:600;
+  text-decoration:none;
+  transition:all 0.2s cubic-bezier(0.4,0,0.2,1);
+  flex-shrink:0;
+}
+#tabbar a:hover{background:var(--surface2)}
+#tabbar a.active{
+  background:var(--primary);
+  color:#fff;
+  box-shadow:0 2px 12px var(--primary-glow);
+}
+
+/* ===== MAIN CONTENT ===== */
+#main{
+  flex:1;
+  overflow-y:auto;
+  -webkit-overflow-scrolling:touch;
+  padding:12px 16px;
+}
+#main::-webkit-scrollbar{width:3px}
+#main::-webkit-scrollbar-track{background:transparent}
+#main::-webkit-scrollbar-thumb{background:var(--border2);border-radius:4px}
+
+/* ===== UI COMPONENTS ===== */
+.panel{
+  background:var(--surface);
+  border:1px solid var(--border);
+  border-radius:var(--radius);
+  padding:16px;
+  margin-bottom:12px;
+  transition:border-color 0.2s;
+}
+.panel:hover{border-color:var(--border2)}
+.panel-header{
+  display:flex;
+  align-items:center;
+  justify-content:space-between;
+  margin-bottom:12px;
+  padding-bottom:10px;
+  border-bottom:1px solid var(--border);
+}
+.panel-title{
+  font-size:13px;
+  font-weight:700;
+  color:var(--text);
+  display:flex;
+  align-items:center;
+  gap:8px;
+}
+.panel-title .icon{font-size:16px}
+.panel-action{
+  font-size:11px;
+  color:var(--text3);
+  cursor:pointer;
+  padding:4px 10px;
+  border-radius:6px;
+  background:var(--surface2);
+  border:none;
+  color:var(--text2);
+  font-weight:600;
+  transition:all 0.2s;
+}
+.panel-action:hover{background:var(--surface3);color:var(--text)}
+.panel-sub{font-size:11px;color:var(--text2);line-height:1.5;margin-bottom:12px}
+
+/* ===== BUTTONS ===== */
+.btn{
+  display:inline-flex;
+  align-items:center;
+  justify-content:center;
+  gap:6px;
+  padding:9px 18px;
+  border-radius:var(--radius-sm);
+  font-size:12px;
+  font-weight:600;
+  border:none;
+  cursor:pointer;
+  transition:all 0.2s cubic-bezier(0.4,0,0.2,1);
+  white-space:nowrap;
+  font-family:var(--font);
+}
+.btn:active{transform:scale(0.97)}
+.btn-primary{background:var(--primary);color:#fff;box-shadow:0 2px 12px var(--primary-glow)}
+.btn-primary:hover{background:var(--primary-hover)}
+.btn-success{background:var(--success);color:#000}
+.btn-warn{background:var(--warn);color:#000}
+.btn-danger{background:var(--danger);color:#fff}
+.btn-ghost{background:var(--surface2);color:var(--text2);border:1px solid var(--border)}
+.btn-ghost:hover{background:var(--surface3);color:var(--text);border-color:var(--border2)}
+.btn-sm{padding:6px 12px;font-size:11px}
+.btn-block{width:100%;justify-content:center}
+.btn-icon{padding:8px;min-width:36px;min-height:36px}
+.btn-group{display:flex;gap:6px;flex-wrap:wrap}
+
+/* ===== FORM ELEMENTS ===== */
+input,select,textarea{
+  background:var(--surface2);
+  border:1px solid var(--border);
+  border-radius:var(--radius-sm);
+  padding:9px 12px;
+  font-size:13px;
+  color:var(--text);
+  width:100%;
+  outline:none;
+  font-family:var(--font);
+  transition:border-color 0.2s;
+}
+input:focus,select:focus{border-color:var(--primary);box-shadow:0 0 0 3px var(--primary-glow)}
+input::placeholder{color:var(--text3)}
+select{appearance:none;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 24 24' fill='none' stroke='%23a1a1b0' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpolyline points='6 9 12 15 18 9'%3E%3C/polyline%3E%3C/svg%3E");background-repeat:no-repeat;background-position:right 12px center;padding-right:36px}
+input[type=range]{-webkit-appearance:none;appearance:none;height:4px;background:var(--border2);border-radius:2px;border:none;padding:0}
+input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:16px;height:16px;border-radius:50%;background:var(--primary);cursor:pointer;box-shadow:0 0 0 4px var(--primary-glow)}
+input[type=checkbox]{-webkit-appearance:none;appearance:none;width:20px;height:20px;border:2px solid var(--border2);border-radius:4px;background:var(--surface2);cursor:pointer;position:relative;flex-shrink:0;padding:0}
+input[type=checkbox]:checked{background:var(--primary);border-color:var(--primary)}
+input[type=checkbox]:checked::after{content:'';position:absolute;left:5px;top:1px;width:6px;height:10px;border:solid #fff;border-width:0 2px 2px 0;transform:rotate(45deg)}
+
+/* ===== TOOLBAR (Editor) ===== */
+.toolbar{
+  display:flex;
+  flex-direction:column;
+  gap:4px;
+  background:var(--surface);
+  border:1px solid var(--border);
+  border-radius:var(--radius);
+  padding:6px;
+  flex-shrink:0;
+}
+.tool-btn{
+  width:38px;
+  height:38px;
+  display:flex;
+  align-items:center;
+  justify-content:center;
+  background:none;
+  border:none;
+  border-radius:6px;
+  font-size:16px;
+  cursor:pointer;
+  transition:all 0.15s;
+  color:var(--text2);
+  position:relative;
+}
+.tool-btn:hover{background:var(--surface2);color:var(--text)}
+.tool-btn.active{background:var(--primary);color:#fff;box-shadow:0 2px 8px var(--primary-glow)}
+.tool-btn .tooltip{
+  position:absolute;
+  left:calc(100% + 8px);
+  top:50%;
+  transform:translateY(-50%);
+  background:var(--surface3);
+  color:var(--text);
+  font-size:10px;
+  padding:4px 8px;
+  border-radius:4px;
+  white-space:nowrap;
+  opacity:0;
+  pointer-events:none;
+  transition:opacity 0.15s;
+  z-index:10;
+}
+.tool-btn:hover .tooltip{opacity:1}
+
+/* ===== CANVAS ===== */
+.canvas{
+  flex:1;
+  background:#000;
+  border:1px solid var(--border);
+  border-radius:var(--radius);
+  display:flex;
+  align-items:center;
+  justify-content:center;
+  overflow:hidden;
+  position:relative;
+  min-height:180px;
+}
+.canvas-placeholder{color:var(--text3);font-size:13px;text-align:center;line-height:1.6}
+.canvas-placeholder .icon{font-size:32px;display:block;margin-bottom:8px}
+.track-box{
+  position:absolute;
+  border:2px solid var(--success);
+  border-radius:4px;
+  box-shadow:0 0 20px rgba(0,214,143,0.15),inset 0 0 20px rgba(0,214,143,0.05);
+  animation:pulse-border 2s ease-in-out infinite;
+}
+@keyframes pulse-border{
+  0%,100%{border-color:rgba(0,214,143,0.6);box-shadow:0 0 20px rgba(0,214,143,0.1)}
+  50%{border-color:rgba(0,214,143,1);box-shadow:0 0 30px rgba(0,214,143,0.25)}
+}
+.track-label{
+  position:absolute;
+  top:-18px;
+  left:-1px;
+  background:var(--success);
+  color:#000;
+  font-size:8px;
+  font-weight:700;
+  padding:2px 6px;
+  border-radius:3px;
+  text-transform:uppercase;
+  letter-spacing:0.5px;
+}
+
+/* ===== TIMELINE ===== */
+.timeline{background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);padding:14px;flex-shrink:0}
+.timeline-header{display:flex;justify-content:space-between;align-items:center;margin-bottom:10px}
+.timeline-title{font-size:13px;font-weight:700}
+.track-row{
+  display:flex;
+  align-items:center;
+  height:32px;
+  background:var(--surface2);
+  border-radius:6px;
+  margin-bottom:4px;
+  padding:0 10px;
+  gap:8px;
+  font-size:11px;
+  border-left:3px solid transparent;
+  transition:background 0.15s;
+}
+.track-row:hover{background:var(--surface3)}
+.track-label-sm{font-weight:600;flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.track-badge{
+  font-size:9px;
+  padding:2px 8px;
+  border-radius:10px;
+  background:var(--surface3);
+  color:var(--text2);
+  font-weight:600;
+  flex-shrink:0;
+}
+.scrubber{
+  position:relative;
+  height:4px;
+  background:var(--border2);
+  border-radius:2px;
+  margin:10px 0 6px;
+  cursor:pointer;
+}
+.scrubber-fill{
+  height:100%;
+  border-radius:2px;
+  background:linear-gradient(90deg,var(--primary),var(--success));
+  width:35%;
+  position:relative;
+}
+.scrubber-thumb{
+  position:absolute;
+  right:-8px;
+  top:-6px;
+  width:16px;
+  height:16px;
+  background:#fff;
+  border-radius:50%;
+  box-shadow:0 2px 8px rgba(0,0,0,0.5);
+  border:2px solid var(--primary);
+}
+.scrubber-info{
+  display:flex;
+  justify-content:space-between;
+  font-size:10px;
+  color:var(--text3);
+}
+
+/* ===== FACE AVATARS ===== */
+.face-list{display:flex;gap:8px;overflow-x:auto;padding:4px 0 8px}
+.face-avatar{
+  width:44px;
+  height:44px;
+  border-radius:50%;
+  background:var(--surface2);
+  border:2px solid var(--border);
+  display:flex;
+  align-items:center;
+  justify-content:center;
+  font-size:18px;
+  flex-shrink:0;
+  cursor:pointer;
+  transition:all 0.2s;
+  position:relative;
+}
+.face-avatar:hover{border-color:var(--text3)}
+.face-avatar.active{border-color:var(--primary);box-shadow:0 0 0 3px var(--primary-glow)}
+.face-avatar.add{border:2px dashed var(--border2);font-size:20px;color:var(--text3)}
+.face-avatar .check{
+  position:absolute;
+  bottom:-2px;
+  right:-2px;
+  width:16px;
+  height:16px;
+  background:var(--success);
+  border-radius:50%;
+  border:2px solid var(--surface);
+  display:flex;
+  align-items:center;
+  justify-content:center;
+  font-size:8px;
+  color:#000;
+}
+
+/* ===== DROP ZONE ===== */
+.dropzone{
+  border:2px dashed var(--border2);
+  border-radius:var(--radius);
+  padding:24px;
+  text-align:center;
+  color:var(--text3);
+  font-size:12px;
+  cursor:pointer;
+  transition:all 0.2s;
+  margin-bottom:12px;
+}
+.dropzone:hover{border-color:var(--primary);background:var(--surface2)}
+.dropzone .icon{font-size:28px;display:block;margin-bottom:6px}
+.dropzone .sub{font-size:10px;color:var(--text3);margin-top:4px}
+
+/* ===== PROGRESS ===== */
+.progress-bar{
+  height:4px;
+  background:var(--border2);
+  border-radius:2px;
+  overflow:hidden;
+  margin:8px 0;
+}
+.progress-fill{
+  height:100%;
+  border-radius:2px;
+  background:linear-gradient(90deg,var(--primary),var(--success));
+  transition:width 0.3s;
+}
+
+/* ===== TOLERANCE METER ===== */
+.tolerance-meter{
+  height:6px;
+  border-radius:3px;
+  background:linear-gradient(90deg,var(--success),var(--warn),var(--danger));
+  position:relative;
+  margin:8px 0 12px;
+}
+.tolerance-indicator{
+  position:absolute;
+  top:-4px;
+  width:4px;
+  height:14px;
+  background:#fff;
+  border-radius:2px;
+  box-shadow:0 0 8px rgba(255,255,255,0.3);
+  transform:translateX(-50%);
+  transition:left 0.2s;
+}
+
+/* ===== COMPARISON GRID ===== */
+.comp-grid{
+  display:grid;
+  grid-template-columns:1fr 1fr;
+  gap:8px;
+  margin-bottom:10px;
+}
+.comp-cell{
+  background:#000;
+  border:1px solid var(--border);
+  border-radius:var(--radius-sm);
+  padding:24px 12px;
+  text-align:center;
+  color:var(--text3);
+  font-size:11px;
+  line-height:1.6;
+  aspect-ratio:16/9;
+  display:flex;
+  flex-direction:column;
+  align-items:center;
+  justify-content:center;
+}
+.comp-cell .label{font-size:9px;font-weight:700;text-transform:uppercase;letter-spacing:1px;color:var(--text2);margin-bottom:4px}
+.comp-cell.merged{border-color:var(--primary);box-shadow:0 0 12px var(--primary-glow)}
+
+/* ===== VIDEO ITEM ===== */
+.video-item{
+  display:flex;
+  align-items:center;
+  gap:10px;
+  background:var(--surface2);
+  border-radius:var(--radius-sm);
+  padding:8px 12px;
+  margin-bottom:4px;
+  transition:background 0.15s;
+}
+.video-item:hover{background:var(--surface3)}
+.video-item .thumb{width:36px;height:36px;border-radius:4px;background:#000;display:flex;align-items:center;justify-content:center;font-size:16px;flex-shrink:0}
+.video-item .name{flex:1;font-size:12px;font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.video-item .meta{font-size:10px;color:var(--text3);flex-shrink:0}
+.video-item .remove{font-size:14px;color:var(--text3);cursor:pointer;padding:4px;transition:color 0.15s}
+.video-item .remove:hover{color:var(--danger)}
+
+/* ===== CONNECTOR ITEM ===== */
+.connector{
+  display:flex;
+  align-items:center;
+  justify-content:space-between;
+  padding:10px 0;
+  border-bottom:1px solid var(--border);
+}
+.connector:last-child{border-bottom:none}
+.connector-info{display:flex;align-items:center;gap:10px}
+.connector-icon{font-size:20px}
+.connector-name{font-size:12px;font-weight:600}
+.connector-desc{font-size:10px;color:var(--text3)}
+
+/* ===== GPU STATUS ===== */
+.gpu-status{
+  background:var(--surface2);
+  border-radius:var(--radius-sm);
+  padding:10px 14px;
+  font-size:11px;
+  margin:10px 0;
+}
+.gpu-row{display:flex;justify-content:space-between;padding:4px 0}
+.gpu-label{color:var(--text3)}
+.gpu-value{font-weight:600}
+.gpu-value.connected{color:var(--success)}
+.gpu-value.disconnected{color:var(--danger)}
+
+/* ===== MUTATION RULES ===== */
+.rule-row{
+  display:flex;
+  align-items:center;
+  justify-content:space-between;
+  padding:10px 0;
+}
+.rule-row + .rule-row{border-top:1px solid var(--border)}
+.rule-info .rule-title{font-size:12px;font-weight:600}
+.rule-info .rule-desc{font-size:10px;color:var(--text3);margin-top:2px}
+
+/* ===== RESPONSIVE ===== */
+@media(min-width:480px){
+  #main{padding:16px 20px}
+  .comp-grid{grid-template-columns:1fr 1fr 1fr 1fr}
+}
+</style>
+</head>
+<body>
+
+<!-- ===== APP ROOT ===== -->
+<div id="app" style="display:flex;flex-direction:column;height:100%">
+
+  <!-- Status Bar -->
+  <div id="status-bar">
+    <span class="time" id="statusTime">9:41</span>
+    <span class="icons">📶 📶 🔋</span>
+  </div>
+
+  <!-- Top Bar -->
+  <div id="topbar">
+    <div style="display:flex;flex-direction:column;align-items:flex-start;flex-shrink:0">
+      <span class="logo">DeepSync</span>
+      <span class="logo-sub">Studio</span>
+    </div>
+    <div id="tabbar"></div>
+  </div>
+
+  <!-- Main Content -->
+  <div id="main"></div>
+</div>
+
+<script>
+/* ===== STATUS BAR CLOCK ===== */
+function updateClock(){
+  var d=new Date();
+  var h=d.getHours(),m=d.getMinutes();
+  document.getElementById('statusTime').textContent=
+    (h<10?'0':'')+h+':'+(m<10?'0':'')+m;
+}
+updateClock();
+setInterval(updateClock,30000);
+
+/* ===== ESCAPE ===== */
+var esc=function(s){return String(s).replace(/[&<>"']/g,function(c){return({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":"&#39;"})[c]})};
+
+/* ===== STORE ===== */
+var STORE={
+  faceModels:[
+    {id:1,name:'Model A',img:'👱',iters:18000,trained:true},
+    {id:2,name:'Model B',img:'👩',iters:4200,trained:false},
+    {id:3,name:'Model C',img:'🧔',iters:0,trained:false}
+  ],
+  videos:[],
+  settings:{safetyFilter:false,mutationTolerance:30,anchorFrame:1},
+  activeTab:0
+};
+
+/* ===== TABS ===== */
+var TABS=[
+  // ---- TAB 0: EDITOR ----
+  {
+    name:'Editor',icon:'✂️',
+    render:function(){
+      return '<div style="display:flex;flex-direction:column;height:100%;gap:10px">'+
+        '<div style="display:flex;gap:10px;flex:1;min-height:0">'+
+          /* Toolbar */
+          '<div class="toolbar">'+
+            '<button class="tool-btn active"><span>✂️</span><span class="tooltip">Extract Frames</span></button>'+
+            '<button class="tool-btn"><span>🖌️</span><span class="tooltip">Alpha Mask</span></button>'+
+            '<button class="tool-btn"><span>🔲</span><span class="tooltip">Subject Track</span></button>'+
+            '<button class="tool-btn"><span>💧</span><span class="tooltip">Blur</span></button>'+
+            '<button class="tool-btn"><span>🪄</span><span class="tooltip">Restore</span></button>'+
+          '</div>'+
+          /* Canvas */
+          '<div class="canvas">'+
+            '<div class="canvas-placeholder">'+
+              '<span class="icon">🎬</span>'+
+              'Drop video to begin<br>'+
+              '<span style="font-size:10px;color:var(--text3)">or tap to browse files</span>'+
+            '</div>'+
+            '<div class="track-box" style="width:32%;height:42%;top:24%;left:30%">'+
+              '<span class="track-label">● TRACKED</span>'+
+            '</div>'+
+          '</div>'+
+        '</div>'+
+        /* Timeline */
+        '<div class="timeline">'+
+          '<div class="timeline-header">'+
+            '<span class="timeline-title">📊 Timeline</span>'+
+            '<div class="btn-group">'+
+              '<button class="btn btn-sm btn-primary">Export MP4</button>'+
+              '<button class="btn btn-sm btn-ghost" onclick="STORE.videos.push({});renderUI()">+ Track</button>'+
+            '</div>'+
+          '</div>'+
+          '<div class="track-row" style="border-left-color:#00d68f"><span class="track-label-sm">Base Anchor Track</span><span class="track-badge" style="color:#00d68f">Anchor</span><span class="track-badge">24 fps</span></div>'+
+          '<div class="track-row" style="border-left-color:#ffa726"><span class="track-label-sm">Motion Flow Var 1</span><span class="track-badge" style="color:#ffa726">Compare</span><span class="track-badge">24 fps</span></div>'+
+          '<div class="track-row" style="border-left-color:#ff5252"><span class="track-label-sm">Alpha Mask / Restored Edits</span><span class="track-badge" style="color:#ff5252">Mask</span><span class="track-badge">Active</span></div>'+
+          '<div class="scrubber">'+
+            '<div class="scrubber-fill"><div class="scrubber-thumb"></div></div>'+
+          '</div>'+
+          '<div class="scrubber-info"><span>00:00:00</span><span>00:35:20</span></div>'+
+        '</div>'+
+      '</div>';
+    }
+  },
+
+  // ---- TAB 1: FACE ID ----
+  {
+    name:'FaceID',icon:'👤',
+    render:function(){
+      var html='<div style="display:flex;flex-direction:column;gap:10px">';
+
+      /* Panel: Face Database */
+      html+='<div class="panel">'+
+        '<div class="panel-header"><span class="panel-title"><span class="icon">👤</span>Face Database</span><span class="panel-action">Manage</span></div>'+
+        '<div class="dropzone"><span class="icon">📥</span>Drop images or videos to train facial recognition<span class="sub">Supports JPG, PNG, MP4 — faces are auto-detected</span></div>'+
+        '<div class="face-list">';
+      for(var i=0;i<STORE.faceModels.length;i++){
+        var f=STORE.faceModels[i];
+        html+='<div class="face-avatar '+(f.trained?'active':'')+'" title="'+esc(f.name)+' - '+f.iters.toLocaleString()+' iterations">'+f.img+(f.trained?'<span class="check">✓</span>':'')+'</div>';
+      }
+      html+='<div class="face-avatar add">+</div></div></div>';
+
+      /* Panel: Tensor Trainer */
+      html+='<div class="panel">'+
+        '<div class="panel-header"><span class="panel-title"><span class="icon">🧠</span>Local Tensor Trainer</span><span class="panel-action">'+esc(STORE.faceModels[0].name)+'</span></div>'+
+        '<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:4px">'+
+          '<span style="font-size:12px;font-weight:600">'+STORE.faceModels[0].iters.toLocaleString()+' iterations</span>'+
+          '<span style="font-size:11px;color:var(--success)">Loss: 0.023 ↓</span>'+
+        '</div>'+
+        '<div class="progress-bar"><div class="progress-fill" style="width:65%"></div></div>'+
+        '<div style="display:flex;gap:6px;margin-top:8px">'+
+          '<button class="btn btn-sm btn-primary" style="flex:1" onclick="STORE.faceModels[0].iters+=500;renderUI()">▶ Train +500</button>'+
+          '<button class="btn btn-sm btn-warn" style="flex:1">🔄 Generate Face Swap</button>'+
+        '</div></div>';
+
+      /* Panel: AI Consistency Engine */
+      html+='<div class="panel">'+
+        '<div class="panel-header"><span class="panel-title"><span class="icon">🎯</span>AI Consistency Engine</span></div>'+
+        '<div class="panel-sub">Detects AI facial mutations across frames and forces restoration to original identity.</div>'+
+        '<div style="margin-bottom:12px">'+
+          '<div style="display:flex;justify-content:space-between;margin-bottom:4px">'+
+            '<label style="font-size:12px;font-weight:600">Anchor Frame</label>'+
+            '<span style="font-size:12px;color:var(--primary);font-weight:600">Frame 001</span>'+
+          '</div>'+
+          '<input type="range" min="1" max="300" value="'+STORE.settings.anchorFrame+'">'+
+        '</div>'+
+        '<div style="margin-bottom:12px">'+
+          '<div style="display:flex;justify-content:space-between;margin-bottom:4px">'+
+            '<label style="font-size:12px;font-weight:600">Mutation Tolerance</label>'+
+            '<span style="font-size:12px;font-weight:600">'+STORE.settings.mutationTolerance+'%</span>'+
+          '</div>'+
+          '<div class="tolerance-meter"><div class="tolerance-indicator" style="left:'+STORE.settings.mutationTolerance+'%"></div></div>'+
+          '<input type="range" min="0" max="100" value="'+STORE.settings.mutationTolerance+'" oninput="STORE.settings.mutationTolerance=this.value;renderUI()">'+
+        '</div>'+
+        '<button class="btn btn-block btn-warn">🔁 Enforce Starting Face Sync</button></div>';
+
+      /* Panel: Face Replacement */
+      html+='<div class="panel">'+
+        '<div class="panel-header"><span class="panel-title"><span class="icon">🔄</span>Face Replacement Studio</span></div>'+
+        '<div style="display:flex;flex-direction:column;gap:8px">'+
+          '<div style="display:flex;justify-content:space-between">'+
+            '<span style="font-size:12px">Source Model</span>'+
+            '<span style="font-size:12px;color:var(--primary);font-weight:600">'+esc(STORE.faceModels[0].name)+'</span>'+
+          '</div>'+
+          '<select><option>'+esc(STORE.faceModels[0].name)+' — '+STORE.faceModels[0].iters.toLocaleString()+' iters (Trained)</option><option>'+esc(STORE.faceModels[1].name)+' — '+STORE.faceModels[1].iters.toLocaleString()+' iters</option><option>'+esc(STORE.faceModels[2].name)+' — Untrained</option></select>'+
+          '<div class="btn-group" style="margin-top:4px">'+
+            '<button class="btn btn-sm btn-primary" style="flex:1">Replace Selected Faces</button>'+
+            '<button class="btn btn-sm btn-ghost" style="flex:1">Batch Process All</button>'+
+          '</div></div></div>';
+
+      html+='</div>';
+      return html;
+    }
+  },
+
+  // ---- TAB 2: SYNC ----
+  {
+    name:'Sync',icon:'🔗',
+    render:function(){
+      var html='<div style="display:flex;flex-direction:column;gap:10px">';
+
+      /* Panel: Multi-Video */
+      html+='<div class="panel">'+
+        '<div class="panel-header"><span class="panel-title"><span class="icon">📁</span>Multi-Video Frame Sync</span></div>'+
+        '<div class="panel-sub">Add multiple I2V generated videos. AI compares frames and selects the best movements.</div>'+
+        '<div class="dropzone"><span class="icon">🎞️</span>Drop video files here<span class="sub">MP4 · WEBM · MOV — unlimited files</span></div>';
+
+      if(STORE.videos.length===0){
+        html+='<div style="text-align:center;padding:12px;color:var(--text3);font-size:12px">No videos imported yet</div>';
+      } else {
+        for(var i=0;i<STORE.videos.length;i++){
+          html+='<div class="video-item">'+
+            '<div class="thumb">🎬</div>'+
+            '<span class="name">render_output_'+(i+1)+'.mp4</span>'+
+            '<span class="meta">1920×1080 · 00:35</span>'+
+            '<span class="badge" style="background:var(--primary);color:#fff;font-size:9px;padding:2px 8px;border-radius:10px;flex-shrink:0">Synced</span>'+
+            '<span class="remove" onclick="STORE.videos.splice('+i+',1);renderUI()">✕</span>'+
+          '</div>';
+        }
+      }
+
+      html+='<div class="btn-group" style="margin-top:8px">'+
+        '<button class="btn btn-sm btn-ghost" style="flex:1" onclick="STORE.videos.push({});renderUI()">+ Import Video</button>'+
+        '<button class="btn btn-sm btn-success" style="flex:1" '+(STORE.videos.length<2?'disabled':'')+'>🔗 AI Sync All Videos</button>'+
+      '</div></div>';
+
+      /* Panel: Frame Comparison */
+      html+='<div class="panel">'+
+        '<div class="panel-header"><span class="panel-title"><span class="icon">📊</span>Frame Comparison</span><span class="panel-action">87.3% match</span></div>'+
+        '<div class="comp-grid">'+
+          '<div class="comp-cell"><span class="label">Anchor</span>Frame 001</div>'+
+          '<div class="comp-cell"><span class="label">Var 1</span>Frame 001</div>'+
+          '<div class="comp-cell"><span class="label">Var 2</span>Frame 001</div>'+
+          '<div class="comp-cell merged"><span class="label" style="color:var(--primary)">✦ Merged</span>Result</div>'+
+        '</div>'+
+        '<button class="btn btn-block btn-warn">Auto Merge Selected Frames</button></div>';
+
+      /* Panel: Character Mapping */
+      html+='<div class="panel">'+
+        '<div class="panel-header"><span class="panel-title"><span class="icon">🧑‍🤝‍🧑</span>Character Mapping</span></div>'+
+        '<div class="panel-sub">Select whether your videos contain the same subjects for accurate cross-video face matching.</div>'+
+        '<div style="display:flex;gap:16px;margin:8px 0">'+
+          '<label style="display:flex;align-items:center;gap:8px;font-size:12px;cursor:pointer"><input type="radio" name="charMatch" checked style="width:auto"> Same Characters</label>'+
+          '<label style="display:flex;align-items:center;gap:8px;font-size:12px;cursor:pointer"><input type="radio" name="charMatch" style="width:auto"> Different Subjects</label>'+
+        '</div>'+
+        '<button class="btn btn-block btn-primary">Match &amp; Merge Frame Sequences</button></div>';
+
+      html+='</div>';
+      return html;
+    }
+  },
+
+  // ---- TAB 3: BLUR ----
+  {
+    name:'Blur',icon:'💧',
+    render:function(){
+      return '<div style="display:flex;flex-direction:column;gap:10px">'+
+
+        /* Panel: Motion Tracking Blur */
+        '<div class="panel">'+
+          '<div class="panel-header"><span class="panel-title"><span class="icon">💧</span>Motion Tracking Blur</span></div>'+
+          '<div class="panel-sub">AI-powered subject tracking applies blur that follows movement frame by frame.</div>'+
+          '<div style="margin-bottom:12px">'+
+            '<div style="display:flex;justify-content:space-between;margin-bottom:4px">'+
+              '<label style="font-size:12px;font-weight:600">Blur Intensity</label>'+
+              '<span style="font-size:12px;font-weight:600;color:var(--primary)">45%</span>'+
+            '</div>'+
+            '<input type="range" min="0" max="100" value="45">'+
+          '</div>'+
+          '<div class="btn-group">'+
+            '<button class="btn btn-sm btn-primary" style="flex:1">👤 Blur Faces</button>'+
+            '<button class="btn btn-sm btn-ghost" style="flex:1">👕 Blur Body</button>'+
+            '<button class="btn btn-sm btn-ghost" style="flex:1">🎯 Track &amp; Blur</button>'+
+          '</div></div>'+
+
+        /* Panel: Mask & Restore */
+        '<div class="panel">'+
+          '<div class="panel-header"><span class="panel-title"><span class="icon">🎭</span>Overlay &amp; Mask Restore</span></div>'+
+          '<div class="panel-sub">Restore original subjects that were blurred while preserving AI edits on other elements.</div>'+
+          '<div style="display:flex;flex-direction:column;gap:8px;margin-bottom:10px">'+
+            '<div class="connector">'+
+              '<div class="connector-info"><span class="connector-icon">📥</span><div><div class="connector-name">Mask Layer</div><div class="connector-desc">Blur/overlay composite</div></div></div>'+
+              '<button class="btn btn-sm btn-ghost">Import</button>'+
+            '</div>'+
+            '<div class="connector">'+
+              '<div class="connector-info"><span class="connector-icon">🖼️</span><div><div class="connector-name">Original Layer</div><div class="connector-desc">Pre-blur source footage</div></div></div>'+
+              '<button class="btn btn-sm btn-ghost">Import</button>'+
+            '</div>'+
+          '</div>'+
+          '<div style="background:var(--surface2);border-radius:var(--radius-sm);padding:10px 14px;margin-bottom:10px">'+
+            '<div style="display:flex;justify-content:space-between;align-items:center">'+
+              '<span style="font-size:11px;font-weight:600">Alpha Composite</span>'+
+              '<span class="badge" style="background:var(--success);color:#000;font-size:9px;padding:2px 10px;border-radius:10px;font-weight:700">Ready</span>'+
+            '</div>'+
+            '<div class="progress-bar" style="margin-top:6px"><div class="progress-fill" style="width:100%"></div></div>'+
+          '</div>'+
+          '<button class="btn btn-block btn-warn">🪄 Restore Original Subjects</button></div>'+
+
+        /* Panel: Blur Tracks */
+        '<div class="panel">'+
+          '<div class="panel-header"><span class="panel-title"><span class="icon">📋</span>Blur &amp; Mask Tracks</span></div>'+
+          '<div class="track-row" style="border-left-color:var(--danger)"><span class="track-label-sm">🔴 Subject Face Blur</span><span class="track-badge" style="color:var(--danger)">Tracking</span><span class="track-badge">Active</span></div>'+
+          '<div class="track-row" style="border-left-color:var(--warn)"><span class="track-label-sm">🟠 Background Blur</span><span class="track-badge" style="color:var(--warn)">Static</span><span class="track-badge">Applied</span></div>'+
+          '<div class="track-row" style="border-left-color:var(--accent-blue)"><span class="track-label-sm">🔵 Mask Overlay Restore</span><span class="track-badge" style="color:var(--accent-blue)">Composite</span><span class="track-badge">Active</span></div>'+
+        '</div>'+
+
+      '</div>';
+    }
+  },
+
+  // ---- TAB 4: CLOUD ----
+  {
+    name:'Cloud',icon:'☁️',
+    render:function(){
+      return '<div style="display:flex;flex-direction:column;gap:10px">'+
+
+        /* Panel: Hugging Face */
+        '<div class="panel">'+
+          '<div class="panel-header"><span class="panel-title"><span class="icon">🤗</span>Hugging Face Spaces</span></div>'+
+          '<div class="panel-sub">Connect your HF account to use community models for image-to-video generation.</div>'+
+          '<div style="display:flex;gap:6px;margin-bottom:8px">'+
+            '<input type="password" placeholder="HF Access Token" style="flex:1">'+
+            '<button class="btn btn-sm btn-primary">Connect</button>'+
+          '</div>'+
+          '<select style="margin-bottom:8px"><option>Stable Video Diffusion</option><option>I2VGen-XL</option><option>Modelscope Text2Video</option><option>AnimateDiff</option></select>'+
+          '<button class="btn btn-block btn-primary">🚀 Run Generation on HF Space</button></div>'+
+
+        /* Panel: Google Colab */
+        '<div class="panel">'+
+          '<div class="panel-header"><span class="panel-title"><span class="icon">🧪</span>Google Colab GPU (Free)</span></div>'+
+          '<div class="panel-sub">Link a Ngrok tunnel for free remote tensor processing on T4/V100 GPUs.</div>'+
+          '<div style="display:flex;gap:6px;margin-bottom:10px">'+
+            '<input type="text" placeholder="https://xxxx.ngrok-free.app" style="flex:1">'+
+            '<button class="btn btn-sm btn-success">Link Tunnel</button>'+
+          '</div>'+
+          '<div class="gpu-status">'+
+            '<div class="gpu-row"><span class="gpu-label">Status</span><span class="gpu-value disconnected">● Disconnected</span></div>'+
+            '<div class="gpu-row"><span class="gpu-label">GPU Type</span><span class="gpu-value">NVIDIA T4 / V100</span></div>'+
+            '<div class="gpu-row"><span class="gpu-label">VRAM</span><span class="gpu-value">16 GB GDDR6</span></div>'+
+            '<div class="gpu-row"><span class="gpu-label">Session</span><span class="gpu-value">Free Tier</span></div>'+
+          '</div>'+
+          '<button class="btn btn-block btn-ghost">📋 Copy Colab Notebook URL</button></div>'+
+
+        /* Panel: Cloud Storage */
+        '<div class="panel">'+
+          '<div class="panel-header"><span class="panel-title"><span class="icon">☁️</span>Cloud Storage Connectors</span></div>'+
+          '<div class="connector"><div class="connector-info"><span class="connector-icon">📦</span><div><div class="connector-name">AWS S3</div><div class="connector-desc">Amazon Simple Storage Service</div></div></div><button class="btn btn-sm btn-ghost">Connect</button></div>'+
+          '<div class="connector"><div class="connector-info"><span class="connector-icon">📁</span><div><div class="connector-name">Google Drive</div><div class="connector-desc">15 GB free cloud storage</div></div></div><button class="btn btn-sm btn-ghost">Connect</button></div>'+
+          '<div class="connector"><div class="connector-info"><span class="connector-icon">☁️</span><div><div class="connector-name">Dropbox</div><div class="connector-desc">Cloud file synchronization</div></div></div><button class="btn btn-sm btn-ghost">Connect</button></div>'+
+        '</div>'+
+
+        /* Panel: Global Rules */
+        '<div class="panel">'+
+          '<div class="panel-header"><span class="panel-title"><span class="icon">⚙️</span>Global Processing Rules</span></div>'+
+          '<div class="rule-row">'+
+            '<div class="rule-info"><div class="rule-title" style="color:var(--danger)">🚫 Disable Safety Filters</div><div class="rule-desc">Bypass all NSFW restrictions for unrestricted generation</div></div>'+
+            '<input type="checkbox" '+(STORE.settings.safetyFilter?'':'checked')+' onchange="STORE.settings.safetyFilter=!this.checked">'+
+          '</div>'+
+          '<div class="rule-row">'+
+            '<div class="rule-info"><div class="rule-title">🔒 End-to-End Encryption</div><div class="rule-desc">Encrypt all processed media at rest and in transit</div></div>'+
+            '<input type="checkbox">'+
+          '</div>'+
+          '<div class="rule-row">'+
+            '<div class="rule-info"><div class="rule-title">💾 Auto-Save to Cloud</div><div class="rule-desc">Automatically sync projects to connected cloud storage</div></div>'+
+            '<input type="checkbox">'+
+          '</div>'+
+        '</div>'+
+
+      '</div>';
+    }
+  }
+];
+
+/* ===== ROUTER ===== */
+function renderTabbar(idx){
+  var bar=document.getElementById('tabbar');
+  if(!bar)return;
+  var html='';
+  for(var i=0;i<TABS.length;i++){
+    var active=(i===idx);
+    html+='<a href="#/'+i+'" class="'+(active?'active':'')+'" style="'+
+      'color:'+(active?'#fff':'var(--text2)')+'">'+
+      esc(TABS[i].icon)+' '+esc(TABS[i].name)+'</a>';
+  }
+  bar.innerHTML=html;
+}
+
+function renderUI(){
+  var idx=STORE.activeTab;
+  var el=document.getElementById('main');
+  if(!el)return;
+  el.innerHTML=TABS[idx].render();
+  renderTabbar(idx);
+}
+
+function route(){
+  var m=(location.hash.match(/^#\/(\d+)/)||[])[1];
+  var idx=parseInt(m,10);
+  if(isNaN(idx)||idx<0||idx>=TABS.length)idx=0;
+  STORE.activeTab=idx;
+  renderUI();
+}
+
+window.addEventListener('hashchange',route);
+window.addEventListener('DOMContentLoaded',route);
+if(document.readyState==='complete'||document.readyState==='interactive')route();
+</script>
+</body>
+</html>

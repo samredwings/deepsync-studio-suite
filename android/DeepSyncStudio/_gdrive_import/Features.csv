@@ -1,0 +1,20 @@
+#,Feature,Free/Local,Paid Cloud,Tab
+1,Frame Splitting & Timeline Editing,✅ Local,—,Editor
+2,Face Database (Face ID),✅ Local,—,FaceID
+3,Deepfake Training UI,✅ Local,Colab GPU,FaceID
+4,AI Consistency Engine,✅ Local,—,FaceID
+5,NSFW Safety Filter Toggle,✅ Local,—,FaceID
+6,Batch Processing (multi-face up to 6),✅ Local,—,Batch
+7,4K/8K Resolution Output,✅ Local,—,Batch
+8,Quality/Encoder/Bitrate Controls,✅ Local,—,Batch
+9,AI Upscaling (2x/4x/ESRGAN),✅ Local,—,Batch
+10,Face Enhancement (GFPGAN/CodeFormer),✅ Local,—,Batch
+11,Color Grading (LUT/Brightness/Contrast),✅ Local,—,Batch
+12,Multi-Video Sync,✅ Local,—,Sync
+13,Motion Blur,✅ Local,—,Blur
+14,Mask Restore,✅ Local,—,Mask/Restore
+15,Cloud Storage / Hugging Face,✅ Local,Colab/HF,Cloud
+16,Background Removal,✅ FREE (rembg/U2Net),Remove.bg API,New
+17,Magic Brush Inpainting,✅ FREE (Lama/SD Inpaint),—,New
+18,AI Dress Up / Undress,✅ FREE (SD/IMAGDressing),Cloud APIs,New
+19,NSFW Image & Video Edit,✅ FREE (SD XL/Wan 2.1),—,New
