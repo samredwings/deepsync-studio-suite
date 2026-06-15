@@ -1,0 +1,349 @@
+<script>
+// ====== ESCAPE ======
+const esc = s => String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":"&#39;"})[c]);
+
+// ====== APP STATE ======
+const STORE = {
+  projectName: 'Untitled',
+  faceModels: [
+    { id: 1, name: 'Model A', img: '👱', iters: 18000, trained: true },
+    { id: 2, name: 'Model B', img: '👩', iters: 4200, trained: false }
+  ],
+  videos: [],
+  tracks: [
+    { name: 'Base Anchor', color: '#22c55e', locked: false },
+    { name: 'Motion Var 1', color: '#eab308', locked: false },
+    { name: 'Alpha Mask', color: '#ef4444', locked: false }
+  ],
+  settings: {
+    safetyFilter: false,
+    mutationTolerance: 30,
+    anchorFrame: 1
+  },
+  activeTab: 0
+};
+
+// ====== TABS ======
+const TABS = [
+  // ---- TAB 0: Video Editor ----
+  {
+    name: 'Editor',
+    icon: '✂️',
+    render() {
+      return `
+      <div style="padding:10px;display:flex;flex-direction:column;height:100%;gap:8px">
+        <!-- Toolbar + Canvas -->
+        <div style="display:flex;gap:8px;flex:1;min-height:0">
+          <!-- Left tools -->
+          <div style="width:42px;background:#18181b;padding:6px 3px;border-radius:8px;display:flex;flex-direction:column;gap:8px;align-items:center;border:1px solid #27272a;flex-shrink:0">
+            <button class="tool-btn" data-tool="extract" style="background:none;border:none;color:#fff;font-size:17px;padding:3px" title="Frame Extractor">✂️</button>
+            <button class="tool-btn" data-tool="mask" style="background:none;border:none;color:#4f46e5;font-size:17px;padding:3px" title="Alpha Mask">🖌️</button>
+            <button class="tool-btn" data-tool="track" style="background:none;border:none;color:#fff;font-size:17px;padding:3px" title="Subject Tracker">🔲</button>
+            <button class="tool-btn" data-tool="blur" style="background:none;border:none;color:#fff;font-size:17px;padding:3px" title="Blur">💧</button>
+            <button class="tool-btn" data-tool="restore" style="background:none;border:none;color:#eab308;font-size:17px;padding:3px" title="Restore Original">🪄</button>
+          </div>
+          <!-- Canvas area -->
+          <div style="flex:1;background:#000;border:1px solid #27272a;border-radius:8px;display:flex;align-items:center;justify-content:center;overflow:hidden;position:relative">
+            <div style="color:#52525b;font-size:12px">🎥 Frame Preview<br><span style="font-size:10px">Drop video to begin</span></div>
+            <div style="position:absolute;border:2px dashed #22c55e;width:30%;height:40%;top:25%;left:30%;box-shadow:0 0 12px rgba(34,197,94,.2);border-radius:2px">
+              <span style="background:#22c55e;color:#000;font-size:8px;padding:1px 4px;position:absolute;top:-14px;left:-1px;border-radius:2px">● TRACKED</span>
+            </div>
+          </div>
+        </div>
+
+        <!-- Timeline tracks -->
+        <div style="background:#18181b;border-radius:8px;padding:10px;border:1px solid #27272a;flex-shrink:0">
+          <div class="flex-sb" style="margin-bottom:8px">
+            <h3 style="margin:0;font-size:13px">📊 Timeline — ${STORE.projectName}</h3>
+            <div class="flex" style="gap:4px">
+              <button class="btn btn-sm btn-green" onclick="alert('Export: compiled video will be saved.')">Export MP4</button>
+              <button class="btn btn-sm btn-ghost" onclick="STORE.videos.push({name:'vid_'+Date.now()});renderUI()">+ Track</button>
+            </div>
+          </div>
+          ${STORE.tracks.map((t,i) => `
+            <div class="track" style="border-left:3px solid ${t.color};opacity:${t.locked?.5:1}">
+              <span style="flex:1">${esc(t.name)}</span>
+              <span class="badge">${i===0?'Anchor':'Var '+(i)}</span>
+              <span style="margin-left:auto;font-size:10px;color:#71717a">${t.locked?'🔒':'🔓'}</span>
+            </div>`).join('')}
+          <!-- Timeline scrubber -->
+          <div class="timeline-bar" style="margin-top:8px">
+            <div class="fill" style="width:35%;background:linear-gradient(90deg,#4f46e5,#22c55e)"></div>
+            <div class="thumb" style="left:35%"></div>
+          </div>
+          <div class="flex-sb" style="margin-top:4px">
+            <span style="font-size:10px;color:#71717a">Frame 001</span>
+            <span style="font-size:10px;color:#71717a">00:00:12 / 00:35:20</span>
+          </div>
+        </div>
+      </div>`;
+    }
+  },
+
+  // ---- TAB 1: FaceID & Deepfake ----
+  {
+    name: 'FaceID',
+    icon: '👤',
+    render() {
+      return `
+      <div style="padding:10px;display:flex;flex-direction:column;gap:10px">
+        <!-- Face DB -->
+        <div class="panel">
+          <h3>👤 Face Database & Deepfake Model</h3>
+          <div class="dropzone" style="margin-bottom:12px">📥 Drop face images/videos to train</div>
+          <div class="flex" style="overflow-x:auto;padding-bottom:4px;margin-bottom:12px">
+            ${STORE.faceModels.map(f => `
+              <div class="face-avatar ${f.trained?'active':''}" title="${esc(f.name)} - ${f.iters.toLocaleString()} iters">
+                ${f.img}
+              </div>`).join('')}
+            <div class="face-avatar" style="border:2px dashed #3f3f46;cursor:pointer" title="Add new model">+</div>
+          </div>
+          <!-- Active model trainer -->
+          <div class="flex-c">
+            <div class="flex-sb">
+              <h4 style="font-size:12px;margin:0">Local Tensor Trainer</h4>
+              <span class="badge">Active: ${esc(STORE.faceModels[0].name)}</span>
+            </div>
+            <p style="font-size:10px;color:#a1a1aa">Iterations: ${STORE.faceModels[0].iters.toLocaleString()} · Loss: 0.023</p>
+            <div style="height:3px;background:#3f3f46;border-radius:2px;overflow:hidden">
+              <div style="height:100%;width:65%;background:#4f46e5;border-radius:2px"></div>
+            </div>
+            <div class="flex" style="margin-top:4px">
+              <button class="btn btn-sm" style="flex:1" onclick="STORE.faceModels[0].iters+=500;renderUI()">▶ Train +500</button>
+              <button class="btn btn-sm btn-warn" style="flex:1" onclick="alert('Face swap generation initialized')">🔄 Generate Face Swap</button>
+            </div>
+          </div>
+        </div>
+
+        <!-- AI Consistency Engine -->
+        <div class="panel">
+          <h3>🎯 AI Consistency Engine</h3>
+          <p>Detects facial mutations across frames and forces restoration.</p>
+          <div style="margin:10px 0">
+            <div class="flex-sb" style="margin-bottom:4px">
+              <label style="font-size:12px">Anchor Frame</label>
+              <span style="font-size:11px;color:#4f46e5">Frame 001</span>
+            </div>
+            <input type="range" min="1" max="300" value="${STORE.settings.anchorFrame}" oninput="STORE.settings.anchorFrame=this.value;document.getElementById('afLabel').textContent='Frame '+this.value.padStart(3,'0')">
+            <span id="afLabel" style="font-size:10px;color:#71717a">Frame ${String(STORE.settings.anchorFrame).padStart(3,'0')}</span>
+          </div>
+          <div style="margin-bottom:12px">
+            <div class="flex-sb"><label style="font-size:12px">Mutation Tolerance</label><span style="font-size:11px">${STORE.settings.mutationTolerance}%</span></div>
+            <div style="height:5px;background:linear-gradient(90deg,#22c55e,#eab308,#ef4444);border-radius:3px;position:relative;margin-top:4px">
+              <div style="position:absolute;left:${STORE.settings.mutationTolerance}%;top:-3px;width:3px;height:11px;background:#fff;border-radius:1px;transform:translateX(-50%)"></div>
+            </div>
+            <input type="range" min="0" max="100" value="${STORE.settings.mutationTolerance}" oninput="STORE.settings.mutationTolerance=this.value;renderUI()" style="margin-top:6px">
+          </div>
+          <button class="btn btn-warn" style="width:100%" onclick="alert('🔁 Enforcing starting face sync across all frames')">Enforce Starting Face Sync</button>
+        </div>
+
+        <!-- Face replacement -->
+        <div class="panel">
+          <h3>🔄 Face Replacement Studio</h3>
+          <div class="flex-c">
+            <div class="flex-sb"><span style="font-size:12px">Source Face</span><span style="font-size:11px;color:#4f46e5">${esc(STORE.faceModels[0].name)}</span></div>
+            <select><option>${esc(STORE.faceModels[0].name)} (Trained)</option><option>${esc(STORE.faceModels[1].name)} (In Progress)</option></select>
+            <div class="flex" style="gap:6px;margin-top:4px">
+              <button class="btn btn-sm" style="flex:1">Replace Selected Faces</button>
+              <button class="btn btn-sm btn-ghost" style="flex:1">Batch Process</button>
+            </div>
+          </div>
+        </div>
+      </div>`;
+    }
+  },
+
+  // ---- TAB 2: Multi-Video Syncer ----
+  {
+    name: 'Sync',
+    icon: '🔗',
+    render() {
+      return `
+      <div style="padding:10px;display:flex;flex-direction:column;gap:10px">
+        <!-- Multi-video import -->
+        <div class="panel">
+          <h3>📁 Multi-Video Frame Sync</h3>
+          <p>Add multiple I2V outputs. AI compares frames and merges best movements.</p>
+          <div class="dropzone" style="margin:10px 0">🎞️ Drop video files here<br><span style="font-size:10px">Supports MP4, WEBM, MOV</span></div>
+          ${STORE.videos.length === 0 ? '<p style="font-size:11px;color:#71717a;text-align:center">No videos added yet</p>' :
+            STORE.videos.map(v => `
+              <div style="background:#27272a;padding:8px 10px;border-radius:5px;margin-bottom:4px;display:flex;align-items:center;gap:8px">
+                <span>🎬</span><span style="flex:1;font-size:12px">${esc(v.name)}</span>
+                <span class="badge">Analyzed</span>
+                <span style="font-size:10px;color:#71717a;cursor:pointer" onclick="STORE.videos=STORE.videos.filter(x=>x!==v);renderUI()">✕</span>
+              </div>`).join('')}
+          <div class="flex" style="margin-top:8px">
+            <button class="btn btn-sm" style="flex:1" onclick="STORE.videos.push({name:'render_'+STORE.videos.length+'.mp4'});renderUI()">+ Add Sample</button>
+            <button class="btn btn-sm btn-green" style="flex:1" ${STORE.videos.length<2?'disabled':''} onclick="alert('AI Frame Sync started')">🔗 Sync All</button>
+          </div>
+        </div>
+
+        <!-- Comparison grid -->
+        <div class="panel">
+          <h3>📊 Frame Comparison</h3>
+          <div class="grid2">
+            <div style="background:#000;border-radius:5px;padding:20px;text-align:center;border:1px solid #27272a">
+              <span style="font-size:11px;color:#52525b">Anchor<br>Frame 001</span>
+            </div>
+            <div style="background:#000;border-radius:5px;padding:20px;text-align:center;border:1px solid #27272a">
+              <span style="font-size:11px;color:#52525b">Var 1<br>Frame 001</span>
+            </div>
+            <div style="background:#000;border-radius:5px;padding:20px;text-align:center;border:1px solid #27272a">
+              <span style="font-size:11px;color:#52525b">Var 2<br>Frame 001</span>
+            </div>
+            <div style="background:#000;border-radius:5px;padding:20px;text-align:center;border:1px solid #27272a">
+              <span style="font-size:11px;color:#52525b">Merged<br>Result</span>
+            </div>
+          </div>
+          <div class="flex-sb" style="margin-top:8px">
+            <span style="font-size:10px;color:#71717a">Similarity: 87.3%</span>
+            <button class="btn btn-sm btn-warn">Auto Merge Frame</button>
+          </div>
+        </div>
+
+        <!-- Character selection -->
+        <div class="panel">
+          <h3>🧑‍🤝‍🧑 Character Mapping</h3>
+          <p>Select if videos contain same characters for accurate cross-video face matching.</p>
+          <div style="display:flex;gap:12px;margin:8px 0">
+            <label style="font-size:12px;display:flex;align-items:center;gap:6px"><input type="radio" name="charMatch" checked> Same Characters</label>
+            <label style="font-size:12px;display:flex;align-items:center;gap:6px"><input type="radio" name="charMatch"> Different Subjects</label>
+          </div>
+          <button class="btn btn-sm" style="width:100%">Match & Merge Frame Sequences</button>
+        </div>
+      </div>`;
+    }
+  },
+
+  // ---- TAB 3: Blur & Mask ----
+  {
+    name: 'Blur',
+    icon: '💧',
+    render() {
+      return `
+      <div style="padding:10px;display:flex;flex-direction:column;gap:10px">
+        <!-- Blur editor -->
+        <div class="panel">
+          <h3>💧 Motion Tracking Blur</h3>
+          <p>AI tracks subjects and applies blur that follows their movement.</p>
+          <div style="margin:10px 0">
+            <div class="flex-sb"><label style="font-size:12px">Blur Intensity</label><span style="font-size:11px;color:#4f46e5">45%</span></div>
+            <input type="range" min="0" max="100" value="45" style="margin-top:4px">
+            <div class="flex" style="margin-top:8px;gap:6px">
+              <button class="btn btn-sm" style="flex:1">👤 Blur Faces</button>
+              <button class="btn btn-sm btn-ghost" style="flex:1">👕 Blur Body</button>
+              <button class="btn btn-sm btn-ghost" style="flex:1">🎯 Track & Blur</button>
+            </div>
+          </div>
+        </div>
+
+        <!-- Masking / Restore -->
+        <div class="panel">
+          <h3>🎭 Overlay & Mask Restore</h3>
+          <p>Restore original subjects that were blurred while keeping edits on others.</p>
+          <div class="flex-c" style="margin:10px 0">
+            <div class="flex-sb">
+              <span style="font-size:12px">📥 Mask Layer</span>
+              <button class="btn btn-sm btn-ghost">Import Mask</button>
+            </div>
+            <div class="flex-sb">
+              <span style="font-size:12px">🖼️ Original Layer</span>
+              <button class="btn btn-sm btn-ghost">Import Original</button>
+            </div>
+            <div style="background:#27272a;padding:10px;border-radius:5px;margin-top:4px">
+              <div class="flex-sb">
+                <span style="font-size:11px">Alpha Composite</span>
+                <span class="badge">Ready</span>
+              </div>
+              <div style="height:3px;background:#3f3f46;border-radius:2px;margin-top:6px;overflow:hidden">
+                <div style="height:100%;width:100%;background:linear-gradient(90deg,#4f46e5,#ef4444,#22c55e)"></div>
+              </div>
+            </div>
+            <button class="btn btn-warn" style="width:100%;margin-top:4px">🪄 Restore Original Subjects</button>
+          </div>
+        </div>
+
+        <!-- Blur track layers -->
+        <div class="panel">
+          <h3>📋 Blur Tracks</h3>
+          <div class="track" style="border-left:3px solid #ef4444"><span>🔴 Subject Face Blur</span><span class="badge" style="margin-left:auto">Tracking</span></div>
+          <div class="track" style="border-left:3px solid #f97316"><span>🟠 Background Blur</span><span class="badge" style="margin-left:auto">Static</span></div>
+          <div class="track" style="border-left:3px solid #06b6d4"><span>🔵 Mask Overlay</span><span class="badge" style="margin-left:auto">Active</span></div>
+        </div>
+      </div>`;
+    }
+  },
+
+  // ---- TAB 4: Compute & Cloud ----
+  {
+    name: 'Cloud',
+    icon: '☁️',
+    render() {
+      return `
+      <div style="padding:10px;display:flex;flex-direction:column;gap:10px">
+        <!-- HF Spaces -->
+        <div class="panel">
+          <h3>🤗 Hugging Face Spaces</h3>
+          <p>Connect HF models for image-to-video generation.</p>
+          <div class="flex" style="margin:10px 0;gap:6px">
+            <input type="password" placeholder="HF Token / Credentials" style="flex:1">
+            <button class="btn btn-sm">Connect</button>
+          </div>
+          <select style="margin-top:4px"><option>Stable Video Diffusion</option><option>I2VGen-XL</option><option>Modelscope T2V</option></select>
+          <button class="btn btn-sm" style="width:100%;margin-top:6px">🚀 Run on HF Space</button>
+        </div>
+
+        <!-- Colab GPU -->
+        <div class="panel">
+          <h3>🧪 Google Colab GPU (Free)</h3>
+          <p>Link Ngrok tunnel for remote tensor processing.</p>
+          <div class="flex" style="margin:10px 0;gap:6px">
+            <input type="text" placeholder="https://xxxx.ngrok-free.app" style="flex:1">
+            <button class="btn btn-sm btn-green">Link</button>
+          </div>
+          <div style="background:#27272a;padding:8px 10px;border-radius:5px;font-size:11px">
+            <div class="flex-sb"><span>Status</span><span style="color:#22c55e">● Disconnected</span></div>
+            <div class="flex-sb"><span>GPU Type</span><span>T4 / V100</span></div>
+            <div class="flex-sb"><span>VRAM</span><span>16 GB Available</span></div>
+          </div>
+          <button class="btn btn-sm btn-ghost" style="width:100%;margin-top:6px">📋 Copy Colab Notebook URL</button>
+        </div>
+
+        <!-- Cloud storage -->
+        <div class="panel">
+          <h3>☁️ Cloud Storage Connectors</h3>
+          <div class="flex-c">
+            <div class="flex-sb" style="padding:6px 0;border-bottom:1px solid #27272a">
+              <span style="font-size:12px">📦 AWS S3</span>
+              <button class="btn btn-sm btn-ghost">Connect</button>
+            </div>
+            <div class="flex-sb" style="padding:6px 0;border-bottom:1px solid #27272a">
+              <span style="font-size:12px">📁 Google Drive</span>
+              <button class="btn btn-sm btn-ghost">Connect</button>
+            </div>
+            <div class="flex-sb" style="padding:6px 0">
+              <span style="font-size:12px">☁️ Dropbox</span>
+              <button class="btn btn-sm btn-ghost">Connect</button>
+            </div>
+          </div>
+        </div>
+
+        <!-- Global settings -->
+        <div class="panel">
+          <h3>⚙️ Global Processing Rules</h3>
+          <div class="flex-sb" style="padding:10px 0;border-bottom:1px solid #27272a">
+            <div>
+              <p style="margin:0;font-weight:600;font-size:12px;color:#ef4444">🚫 Disable Safety Filters</p>
+              <small style="color:#71717a;font-size:10px">Unrestricted processing · No NSFW blocks</small>
+            </div>
+            <input type="checkbox" ${STORE.settings.safetyFilter?'':'checked'} onchange="STORE.settings.safetyFilter=!this.checked;renderUI()">
+          </div>
+          <div class="flex-sb" style="padding:10px 0">
+            <span style="font-size:12px">🔒 End-to-End Encryption</span>
+            <input type="checkbox">
+          </div>
+        </div>
+      </div>`;
+    }
+  }
+];

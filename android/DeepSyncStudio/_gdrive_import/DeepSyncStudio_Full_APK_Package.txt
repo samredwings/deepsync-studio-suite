@@ -1,0 +1,26 @@
+DeepSyncStudio/
+├── app/
+│   ├── build.gradle
+│   └── src/
+│       └── main/
+│           ├── AndroidManifest.xml
+│           ├── assets/
+│           │   └── index.html          (your full app HTML + JS)
+│           ├── java/com/deepsync/studio/
+│           │   ├── MainActivity.java
+│           │   ├── JSInterface.java    (bridge for native features)
+│           │   └── FrameProcessor.java (native frame extraction)
+│           └── res/
+│               ├── values/
+│               │   ├── strings.xml
+│               │   └── themes.xml
+│               ├── drawable/
+│               │   └── ic_launcher.xml
+│               └── mipmap-hdpi/
+│                   └── ic_launcher.png
+├── build.gradle
+├── settings.gradle
+├── gradle.properties
+└── gradle/
+    └── wrapper/
+        └── gradle-wrapper.properties

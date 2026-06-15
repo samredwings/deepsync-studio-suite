@@ -1,0 +1,53 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1.0,maximum-scale=1.0,user-scalable=no">
+  <title>DeepSync Studio</title>
+  <style>
+    *{margin:0;padding:0;box-sizing:border-box}
+    body{background:#09090b;color:#d4d4d8;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif;overflow:hidden;-webkit-tap-highlight-color:transparent;user-select:none}
+    #app{width:100vw;height:100vh;display:flex;flex-direction:column}
+    #topbar{display:flex;align-items:center;padding:6px 10px;background:#18181b;border-bottom:1px solid #27272a;gap:10px}
+    #topbar h1{font-size:15px;font-weight:700;color:#fff;margin:0;flex-shrink:0}
+    #tabbar{display:flex;gap:3px;overflow-x:auto;flex:1;padding:2px 0}
+    #tabbar a{white-space:nowrap;padding:6px 12px;border-radius:6px;font-size:12px;font-weight:600;text-decoration:none;transition:all .15s;flex-shrink:0}
+    #main{flex:1;overflow-y:auto;-webkit-overflow-scrolling:touch}
+    .panel{background:#18181b;border-radius:8px;border:1px solid #27272a;padding:14px;margin-bottom:10px}
+    .panel h3{font-size:13px;margin:0 0 8px 0;border-bottom:1px solid #27272a;padding-bottom:6px}
+    .panel p{font-size:11px;color:#a1a1aa}
+    .btn{background:#4f46e5;color:#fff;border:none;padding:8px 14px;border-radius:5px;font-size:12px;font-weight:600;cursor:pointer}
+    .btn-sm{padding:5px 10px;font-size:11px}
+    .btn-warn{background:#eab308;color:#000}
+    .btn-danger{background:#ef4444;color:#fff}
+    .btn-green{background:#22c55e;color:#000}
+    .btn-ghost{background:#27272a;border:1px solid #3f3f46;color:#fff}
+    input,select{background:#27272a;border:1px solid #3f3f46;color:#fff;padding:7px 10px;border-radius:5px;font-size:12px;width:100%;outline:none}
+    input:focus,select:focus{border-color:#4f46e5}
+    input[type=range]{width:100%;accent-color:#4f46e5;height:4px;background:#3f3f46;border-radius:2px;-webkit-appearance:none}
+    input[type=checkbox]{accent-color:#4f46e5;width:18px;height:18px}
+    .flex{display:flex;gap:8px}
+    .flex-c{display:flex;flex-direction:column;gap:8px}
+    .flex-sb{display:flex;justify-content:space-between;align-items:center}
+    .grid2{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+    .badge{background:#27272a;padding:2px 8px;border-radius:10px;font-size:10px}
+    .dropzone{border:2px dashed #3f3f46;padding:20px;text-align:center;border-radius:6px;color:#a1a1aa;font-size:12px}
+    ::-webkit-scrollbar{width:3px;height:3px}
+    ::-webkit-scrollbar-track{background:#18181b}
+    ::-webkit-scrollbar-thumb{background:#3f3f46;border-radius:4px}
+    .face-avatar{width:42px;height:42px;background:#27272a;border-radius:50%;display:flex;align-items:center;justify-content:center;flex-shrink:0;font-size:18px}
+    .face-avatar.active{border:2px solid #4f46e5}
+    .track{background:#27272a;height:36px;border-radius:4px;display:flex;align-items:center;padding:0 10px;font-size:11px;margin-bottom:5px}
+    .timeline-bar{height:4px;background:#3f3f46;border-radius:2px;position:relative;margin:6px 0}
+    .timeline-bar .fill{height:100%;border-radius:2px;width:0%}
+    .timeline-bar .thumb{position:absolute;top:-4px;width:12px;height:12px;background:#fff;border-radius:50%;left:0%}
+  </style>
+</head>
+<body>
+<div id="app">
+  <div id="topbar">
+    <h1>🎬 DeepSync</h1>
+    <div id="tabbar"></div>
+  </div>
+  <div id="main"></div>
+</div>

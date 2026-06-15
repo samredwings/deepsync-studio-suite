@@ -1,0 +1,7 @@
+Feature,Needs
+Frame extraction,Canvas API + WebCodecs or FFmpeg.wasm in WebView
+Blur tracking,TensorFlow.js or native Android ML Kit
+Face recognition,ONNX runtime or TFLite model loading
+Deepfake generation,Server/HF API calls or local ONNX model
+Cloud sync,Actual S3/Drive/Dropbox API integration
+Colab tunnel,Ngrok API + HTTP proxy from WebView
