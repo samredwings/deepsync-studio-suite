@@ -113,8 +113,28 @@ public class JSInterface {
         intent.addCategory(Intent.CATEGORY_OPENABLE);
         intent.putExtra(Intent.EXTRA_ALLOW_MULTIPLE, true);
         if (context instanceof MainActivity) {
-            ((MainActivity) context).startActivityForResult(intent, 200);
+            ((MainActivity) context).startActivityForResult(intent, MainActivity.REQUEST_PICK_VIDEO);
         }
+    }
+
+    @JavascriptInterface
+    public void pickImage() {
+        Intent intent = new Intent(Intent.ACTION_OPEN_DOCUMENT);
+        intent.setType("image/*");
+        intent.addCategory(Intent.CATEGORY_OPENABLE);
+        if (context instanceof MainActivity) {
+            ((MainActivity) context).startActivityForResult(intent, MainActivity.REQUEST_PICK_IMAGE);
+        }
+    }
+
+    @JavascriptInterface
+    public String detectFaces(String imagePath) {
+        return NativeUtils.detectFacesSync(imagePath);
+    }
+
+    @JavascriptInterface
+    public String deviceInfo() {
+        return NativeUtils.deviceInfo();
     }
 
     @JavascriptInterface
