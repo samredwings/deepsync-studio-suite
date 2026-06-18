@@ -1,6 +1,8 @@
 package com.deepsync.studio;
 
 import android.Manifest;
+import android.content.Intent;
+import android.net.Uri;
 import android.content.pm.PackageManager;
 import android.os.Build;
 import android.os.Bundle;
@@ -18,6 +20,8 @@ public class MainActivity extends AppCompatActivity {
     private WebView webView;
     private JSInterface jsInterface;
     private static final int PERMISSION_REQUEST_CODE = 100;
+    public static final int REQUEST_PICK_VIDEO = 200;
+    public static final int REQUEST_PICK_IMAGE = 201;
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -32,6 +36,31 @@ public class MainActivity extends AppCompatActivity {
         setupWebView();
         
         webView.loadUrl("file:///android_asset/index.html");
+    }
+
+    @Override
+    protected void onActivityResult(int requestCode, int resultCode, Intent data) {
+        super.onActivityResult(requestCode, resultCode, data);
+        if (resultCode != RESULT_OK || data == null) return;
+
+        if (requestCode == REQUEST_PICK_VIDEO || requestCode == REQUEST_PICK_IMAGE) {
+            String event = requestCode == REQUEST_PICK_VIDEO ? "videoPicked" : "imagePicked";
+            try {
+                Uri uri = data.getData();
+                if (uri == null) return;
+                String suffix = requestCode == REQUEST_PICK_VIDEO ? ".mp4" : ".jpg";
+                String localPath = NativeUtils.copyUriToCache(this, uri, suffix);
+                String safe = localPath.replace("\\", "\\\\").replace("'", "\\'");
+                webView.evaluateJavascript(
+                    "window.dispatchEvent(new CustomEvent('" + event +
+                    "', {detail: {path: '" + safe + "'}}))", null);
+            } catch (Exception e) {
+                webView.evaluateJavascript(
+                    "window.dispatchEvent(new CustomEvent('pickError', {detail: '" +
+                    (e.getMessage() == null ? "" : e.getMessage().replace("'", "\\'")) + "'}))",
+                    null);
+            }
+        }
     }
 
     private void setupWebView() {
