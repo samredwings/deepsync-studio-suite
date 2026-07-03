@@ -985,9 +985,15 @@ const styles = `
   #app{position:fixed;inset:0;background:#09090b;color:#d4d4d8;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif;display:flex;flex-direction:column;-webkit-tap-highlight-color:transparent}
   #topbar{display:flex;align-items:center;padding:8px 12px;background:#18181b;border-bottom:1px solid #27272a;gap:10px}
   #topbar h1{font-size:15px;font-weight:700;color:#fff;margin:0;flex-shrink:0}
-  #tabbar{display:flex;gap:4px;overflow-x:auto;flex:1;padding:2px 0}
-  #tabbar a{white-space:nowrap;padding:6px 12px;border-radius:6px;font-size:12px;font-weight:600;text-decoration:none;transition:all .15s;flex-shrink:0;display:inline-block}
-  #main{flex:1;overflow-y:auto;-webkit-overflow-scrolling:touch}
+  #main{flex:1;overflow-y:auto;-webkit-overflow-scrolling:touch;padding-bottom:64px}
+  #subtabs{display:flex;gap:4px;padding:8px 10px 0;overflow-x:auto}
+  .subtab{white-space:nowrap;padding:6px 12px;border-radius:6px;font-size:12px;font-weight:600;background:#27272a;color:#a1a1aa;border:none;cursor:pointer;flex-shrink:0}
+  .subtab.active{background:#4f46e5;color:#fff}
+  #bottomnav{position:fixed;left:0;right:0;bottom:0;height:60px;background:#18181b;border-top:1px solid #27272a;display:flex;padding-bottom:env(safe-area-inset-bottom,0)}
+  .navbtn{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;background:none;border:none;color:#71717a;cursor:pointer;padding:6px 0;transition:color .15s}
+  .navbtn.active{color:#4f46e5}
+  .navicon{font-size:20px;line-height:1}
+  .navlbl{font-size:10px;font-weight:600}
   .panel{background:#18181b;border-radius:8px;border:1px solid #27272a;padding:14px;margin-bottom:0}
   .panel h3{font-size:13px;margin:0 0 8px 0;border-bottom:1px solid #27272a;padding-bottom:6px;color:#fff;font-weight:600}
   .panel p{font-size:11px;color:#a1a1aa}
