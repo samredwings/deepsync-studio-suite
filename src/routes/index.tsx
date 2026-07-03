@@ -650,9 +650,18 @@ function CloudTab({
       <div className="panel">
         <h3>🤗 Hugging Face Spaces</h3>
         <p>Connect HF models for image-to-video generation.</p>
-        <div className="flex" style={{ margin: "10px 0", gap: 6 }}>
-          <input type="password" placeholder="HF Token / Credentials" style={{ flex: 1 }} />
-          <button className="btn btn-sm">Connect</button>
+        <div
+          style={{
+            margin: "10px 0",
+            padding: "8px 10px",
+            background: "#27272a",
+            borderRadius: 5,
+            fontSize: 11,
+            color: "#a1a1aa",
+          }}
+        >
+          🔒 HF credentials are stored server-side. Add the <code>HF_TOKEN</code>{" "}
+          secret in project settings — never entered in the browser.
         </div>
         <select defaultValue="Stable Video Diffusion" style={{ marginTop: 4 }}>
           <option>Stable Video Diffusion</option>
@@ -667,9 +676,18 @@ function CloudTab({
       <div className="panel">
         <h3>🧪 Google Colab GPU (Free)</h3>
         <p>Link Ngrok tunnel for remote tensor processing.</p>
-        <div className="flex" style={{ margin: "10px 0", gap: 6 }}>
-          <input type="text" placeholder="https://xxxx.ngrok-free.app" style={{ flex: 1 }} />
-          <button className="btn btn-sm btn-green">Link</button>
+        <div
+          style={{
+            margin: "10px 0",
+            padding: "8px 10px",
+            background: "#27272a",
+            borderRadius: 5,
+            fontSize: 11,
+            color: "#a1a1aa",
+          }}
+        >
+          🔒 Tunnel URLs are validated & allowlisted server-side to prevent SSRF.
+          Configure <code>COLAB_TUNNEL_URL</code> as a project secret.
         </div>
         <div
           style={{
@@ -722,24 +740,6 @@ function CloudTab({
 
       <div className="panel">
         <h3>⚙️ Global Processing Rules</h3>
-        <div
-          className="flex-sb"
-          style={{ padding: "10px 0", borderBottom: "1px solid #27272a" }}
-        >
-          <div>
-            <p style={{ margin: 0, fontWeight: 600, fontSize: 12, color: "#ef4444" }}>
-              🚫 Disable Safety Filters
-            </p>
-            <small style={{ color: "#71717a", fontSize: 10 }}>
-              Unrestricted processing · No NSFW blocks
-            </small>
-          </div>
-          <input
-            type="checkbox"
-            checked={!safetyFilter}
-            onChange={(e) => setSafetyFilter(!e.target.checked)}
-          />
-        </div>
         <div className="flex-sb" style={{ padding: "10px 0" }}>
           <span style={{ fontSize: 12 }}>🔒 End-to-End Encryption</span>
           <input type="checkbox" />
