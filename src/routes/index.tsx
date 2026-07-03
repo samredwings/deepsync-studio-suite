@@ -27,6 +27,8 @@ type Video = { name: string };
 
 function Index() {
   const [activeTab, setActiveTab] = useState(0);
+  const [createSubTab, setCreateSubTab] = useState(0);
+  const [advancedOpen, setAdvancedOpen] = useState(false);
   const [projectName] = useState("Untitled");
   const [faceModels, setFaceModels] = useState<FaceModel[]>([
     { id: 1, name: "Model A", img: "👱", iters: 18000, trained: true },
@@ -42,12 +44,16 @@ function Index() {
   const [anchorFrame, setAnchorFrame] = useState(1);
   const [blurIntensity, setBlurIntensity] = useState(45);
 
-  const TABS = [
+  const NAV = [
+    { name: "Create", icon: "✨" },
+    { name: "Library", icon: "🗂" },
+    { name: "Faces", icon: "👤" },
+    { name: "Profile", icon: "👋" },
+  ];
+  const CREATE_SUB = [
     { name: "Editor", icon: "✂️" },
-    { name: "FaceID", icon: "👤" },
     { name: "Sync", icon: "🔗" },
     { name: "Blur", icon: "💧" },
-    { name: "Cloud", icon: "☁️" },
   ];
 
   return (
@@ -56,28 +62,40 @@ function Index() {
       <div id="app">
         <div id="topbar">
           <h1>🎬 DeepSync</h1>
-          <div id="tabbar">
-            {TABS.map((t, i) => (
-              <a
-                key={t.name}
-                onClick={() => setActiveTab(i)}
-                style={{
-                  background: activeTab === i ? "#4f46e5" : "#27272a",
-                  color: activeTab === i ? "#fff" : "#a1a1aa",
-                  cursor: "pointer",
-                }}
-              >
-                {t.icon} {t.name}
-              </a>
-            ))}
-          </div>
+          <span className="badge" style={{ marginLeft: "auto" }}>
+            {NAV[activeTab].name}
+          </span>
         </div>
 
         <div id="main">
           {activeTab === 0 && (
-            <EditorTab projectName={projectName} tracks={tracks} />
+            <div style={{ display: "flex", flexDirection: "column" }}>
+              <div id="subtabs">
+                {CREATE_SUB.map((t, i) => (
+                  <button
+                    key={t.name}
+                    onClick={() => setCreateSubTab(i)}
+                    className={"subtab" + (createSubTab === i ? " active" : "")}
+                  >
+                    {t.icon} {t.name}
+                  </button>
+                ))}
+              </div>
+              {createSubTab === 0 && (
+                <EditorTab projectName={projectName} tracks={tracks} />
+              )}
+              {createSubTab === 1 && (
+                <SyncTab videos={videos} setVideos={setVideos} />
+              )}
+              {createSubTab === 2 && (
+                <BlurTab intensity={blurIntensity} setIntensity={setBlurIntensity} />
+              )}
+            </div>
           )}
           {activeTab === 1 && (
+            <LibraryTab videos={videos} setVideos={setVideos} tracks={tracks} />
+          )}
+          {activeTab === 2 && (
             <FaceIDTab
               faceModels={faceModels}
               setFaceModels={setFaceModels}
@@ -87,12 +105,26 @@ function Index() {
               setAnchorFrame={setAnchorFrame}
             />
           )}
-          {activeTab === 2 && <SyncTab videos={videos} setVideos={setVideos} />}
           {activeTab === 3 && (
-            <BlurTab intensity={blurIntensity} setIntensity={setBlurIntensity} />
+            <ProfileTab
+              advancedOpen={advancedOpen}
+              setAdvancedOpen={setAdvancedOpen}
+            />
           )}
-          {activeTab === 4 && <CloudTab />}
         </div>
+
+        <nav id="bottomnav">
+          {NAV.map((t, i) => (
+            <button
+              key={t.name}
+              onClick={() => setActiveTab(i)}
+              className={"navbtn" + (activeTab === i ? " active" : "")}
+            >
+              <span className="navicon">{t.icon}</span>
+              <span className="navlbl">{t.name}</span>
+            </button>
+          ))}
+        </nav>
       </div>
     </>
   );
