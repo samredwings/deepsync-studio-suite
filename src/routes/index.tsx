@@ -38,7 +38,6 @@ function Index() {
     { name: "Motion Var 1", color: "#eab308", locked: false },
     { name: "Alpha Mask", color: "#ef4444", locked: false },
   ]);
-  const [safetyFilter, setSafetyFilter] = useState(false);
   const [mutationTolerance, setMutationTolerance] = useState(30);
   const [anchorFrame, setAnchorFrame] = useState(1);
   const [blurIntensity, setBlurIntensity] = useState(45);
@@ -92,9 +91,7 @@ function Index() {
           {activeTab === 3 && (
             <BlurTab intensity={blurIntensity} setIntensity={setBlurIntensity} />
           )}
-          {activeTab === 4 && (
-            <CloudTab safetyFilter={safetyFilter} setSafetyFilter={setSafetyFilter} />
-          )}
+          {activeTab === 4 && <CloudTab />}
         </div>
       </div>
     </>
@@ -638,13 +635,7 @@ function BlurTab({
   );
 }
 
-function CloudTab({
-  safetyFilter,
-  setSafetyFilter,
-}: {
-  safetyFilter: boolean;
-  setSafetyFilter: (b: boolean) => void;
-}) {
+function CloudTab() {
   return (
     <div style={{ padding: 10, display: "flex", flexDirection: "column", gap: 10 }}>
       <div className="panel">
