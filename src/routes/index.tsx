@@ -772,6 +772,214 @@ function CloudTab() {
   );
 }
 
+function LibraryTab({
+  videos,
+  setVideos,
+  tracks,
+}: {
+  videos: Video[];
+  setVideos: React.Dispatch<React.SetStateAction<Video[]>>;
+  tracks: Track[];
+}) {
+  const projects = [
+    { name: "Untitled", updated: "just now", frames: 412, status: "Draft" },
+    { name: "Anchor Test 02", updated: "2h ago", frames: 1280, status: "Rendered" },
+    { name: "Merge_v3", updated: "yesterday", frames: 860, status: "Rendered" },
+  ];
+  return (
+    <div style={{ padding: 10, display: "flex", flexDirection: "column", gap: 10 }}>
+      <div className="panel">
+        <h3>🗂 Projects</h3>
+        <p>All your drafts and rendered outputs in one place.</p>
+        <div className="flex-c" style={{ marginTop: 8 }}>
+          {projects.map((p) => (
+            <div
+              key={p.name}
+              className="flex-sb"
+              style={{
+                background: "#27272a",
+                padding: "10px 12px",
+                borderRadius: 6,
+                border: "1px solid #3f3f46",
+              }}
+            >
+              <div style={{ display: "flex", flexDirection: "column" }}>
+                <span style={{ fontSize: 12, color: "#fff", fontWeight: 600 }}>
+                  🎬 {p.name}
+                </span>
+                <span style={{ fontSize: 10, color: "#71717a" }}>
+                  {p.frames} frames · {p.updated}
+                </span>
+              </div>
+              <span className="badge">{p.status}</span>
+            </div>
+          ))}
+        </div>
+        <button className="btn btn-sm" style={{ width: "100%", marginTop: 10 }}>
+          + New Project
+        </button>
+      </div>
+
+      <div className="panel">
+        <h3>🎞️ Imported Videos</h3>
+        {videos.length === 0 ? (
+          <p style={{ fontSize: 11, color: "#71717a", textAlign: "center" }}>
+            No videos imported yet. Add them from Create → Sync.
+          </p>
+        ) : (
+          videos.map((v, idx) => (
+            <div
+              key={idx}
+              style={{
+                background: "#27272a",
+                padding: "8px 10px",
+                borderRadius: 5,
+                marginBottom: 4,
+                display: "flex",
+                alignItems: "center",
+                gap: 8,
+              }}
+            >
+              <span>🎬</span>
+              <span style={{ flex: 1, fontSize: 12 }}>{v.name}</span>
+              <span
+                style={{ fontSize: 10, color: "#71717a", cursor: "pointer" }}
+                onClick={() =>
+                  setVideos((prev) => prev.filter((_, i) => i !== idx))
+                }
+              >
+                ✕
+              </span>
+            </div>
+          ))
+        )}
+      </div>
+
+      <div className="panel">
+        <h3>📊 Recent Tracks</h3>
+        {tracks.map((t, i) => (
+          <div
+            key={t.name}
+            className="track"
+            style={{ borderLeft: `3px solid ${t.color}` }}
+          >
+            <span style={{ flex: 1 }}>{t.name}</span>
+            <span className="badge">{i === 0 ? "Anchor" : "Var " + i}</span>
+          </div>
+        ))}
+      </div>
+    </div>
+  );
+}
+
+function ProfileTab({
+  advancedOpen,
+  setAdvancedOpen,
+}: {
+  advancedOpen: boolean;
+  setAdvancedOpen: (b: boolean) => void;
+}) {
+  return (
+    <div style={{ padding: 10, display: "flex", flexDirection: "column", gap: 10 }}>
+      <div className="panel">
+        <h3>👋 Account</h3>
+        <div className="flex" style={{ alignItems: "center", gap: 12 }}>
+          <div
+            style={{
+              width: 56,
+              height: 56,
+              borderRadius: "50%",
+              background: "linear-gradient(135deg,#4f46e5,#22c55e)",
+              display: "flex",
+              alignItems: "center",
+              justifyContent: "center",
+              fontSize: 24,
+            }}
+          >
+            🧑‍🎤
+          </div>
+          <div style={{ display: "flex", flexDirection: "column" }}>
+            <span style={{ fontSize: 13, color: "#fff", fontWeight: 600 }}>
+              Guest User
+            </span>
+            <span style={{ fontSize: 11, color: "#71717a" }}>
+              Sign in to sync projects
+            </span>
+          </div>
+          <button
+            className="btn btn-sm"
+            style={{ marginLeft: "auto" }}
+          >
+            Sign in
+          </button>
+        </div>
+      </div>
+
+      <div className="panel">
+        <h3>📊 Usage</h3>
+        <div className="flex-sb" style={{ fontSize: 12 }}>
+          <span>Renders this month</span>
+          <span style={{ color: "#4f46e5" }}>12 / 50</span>
+        </div>
+        <div
+          style={{
+            height: 4,
+            background: "#3f3f46",
+            borderRadius: 2,
+            marginTop: 6,
+            overflow: "hidden",
+          }}
+        >
+          <div
+            style={{
+              height: "100%",
+              width: "24%",
+              background: "#4f46e5",
+            }}
+          />
+        </div>
+      </div>
+
+      <div className="panel">
+        <div
+          className="flex-sb"
+          style={{ cursor: "pointer" }}
+          onClick={() => setAdvancedOpen(!advancedOpen)}
+        >
+          <h3 style={{ margin: 0, border: "none", padding: 0 }}>
+            ⚙️ Advanced Settings
+          </h3>
+          <span style={{ color: "#a1a1aa", fontSize: 14 }}>
+            {advancedOpen ? "▾" : "▸"}
+          </span>
+        </div>
+        <p style={{ marginTop: 6 }}>
+          Model providers, GPU tunnels, storage connectors, encryption. Hidden
+          by default — most users never need this.
+        </p>
+        {advancedOpen && (
+          <div style={{ marginTop: 10 }}>
+            <CloudTab />
+          </div>
+        )}
+      </div>
+
+      <div className="panel">
+        <h3>ℹ️ About</h3>
+        <p>DeepSync Studio · v0.1 · Installable Android build</p>
+        <div className="flex" style={{ marginTop: 8 }}>
+          <button className="btn btn-sm btn-ghost" style={{ flex: 1 }}>
+            Privacy
+          </button>
+          <button className="btn btn-sm btn-ghost" style={{ flex: 1 }}>
+            Terms
+          </button>
+        </div>
+      </div>
+    </div>
+  );
+}
+
 const styles = `
   #app *{margin:0;padding:0;box-sizing:border-box}
   #app{position:fixed;inset:0;background:#09090b;color:#d4d4d8;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif;display:flex;flex-direction:column;-webkit-tap-highlight-color:transparent}
